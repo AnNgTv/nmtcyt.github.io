@@ -18,3 +18,7 @@ Bạn có thể tải bản build sẵn của Plugin tại đây:
 
 ---
 © 2026 Dev-Minecraft
+
+## Community & Support
+
+Need help, report a bug, or discuss this project? Join the [AnNgTv Community on Discord](https://discord.gg/5KvDH4UJcZ).
