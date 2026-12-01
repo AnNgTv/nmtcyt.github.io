@@ -9,10 +9,41 @@ const button=document.getElementById('discordLinkBtn');
 const token=localStorage.getItem('mc_token');
 const params=new URLSearchParams(location.search);
 const result=params.get('discord_link');
-const messages={success:'Đã liên kết Discord thành công. Bot sẽ đồng bộ role khi hoạt động.',already_linked:'Tài khoản Minecraft hoặc Discord này đã được liên kết với tài khoản khác.',expired:'Phiên liên kết đã hết hạn. Hãy thử lại.',invalid:'Liên kết không hợp lệ.',not_configured:'OAuth Discord chưa được cấu hình.',oauth_error:'Không thể xác minh với Discord. Vui lòng thử lại.'};
+const messages={success:'Đã liên kết Discord thành công.',already_linked:'Tài khoản Minecraft hoặc Discord này đã được liên kết với tài khoản khác.',expired:'Phiên liên kết đã hết hạn. Hãy thử lại.',invalid:'Liên kết không hợp lệ.',not_configured:'OAuth Discord chưa được cấu hình.',oauth_error:'Không thể xác minh với Discord. Vui lòng thử lại.'};
 if(result){status.textContent=messages[result]||'Quá trình liên kết đã kết thúc.';history.replaceState({},'',location.pathname);}
 if(!token){status.textContent='Bạn cần đăng nhập tài khoản Minecraft trước.';button.textContent='Đến trang đăng nhập';button.onclick=()=>location.href='../login/';return;}
-async function refresh(){try{const r=await fetch(API+'/api/discord/status',{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.message||'Không kiểm tra được trạng thái.');if(d.linked){status.textContent='Đã liên kết với Discord: '+(d.discord.globalName||d.discord.username);button.textContent='Đã liên kết';button.disabled=true;}else{status.textContent='Chưa liên kết. Bạn cần liên kết trước khi gửi ticket hỗ trợ.';}}catch(e){status.textContent=e.message||'Không thể kết nối backend.';}}
-button.addEventListener('click',async()=>{button.disabled=true;status.textContent='Đang mở xác nhận Discord...';try{const r=await fetch(API+'/api/discord/link',{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok||!d.url)throw new Error(d.message||'Không tạo được liên kết.');location.href=d.url;}catch(e){status.textContent=e.message||'Không thể bắt đầu liên kết.';button.disabled=false;}});
+async function refresh(){
+try{
+const r=await fetch(API+'/api/discord/status',{headers:{Authorization:'Bearer '+token}});
+const d=await r.json();if(!r.ok)throw new Error(d.message||'Không kiểm tra được trạng thái.');
+if(d.linked){
+status.textContent='Đã liên kết Discord: '+(d.discord.globalName||d.discord.username)+'. Bạn có thể hủy liên kết nếu cần.';
+button.textContent='Hủy liên kết Discord';button.disabled=false;button.dataset.action='unlink';
+}else{
+status.textContent='Chưa liên kết Discord. Liên kết để xác minh và đồng bộ rank.';
+button.textContent='Liên kết Discord';button.disabled=false;button.dataset.action='link';
+}
+}catch(e){status.textContent=e.message||'Không thể kết nối backend.';button.disabled=false;}
+}
+button.addEventListener('click',async()=>{
+if(button.dataset.action==='unlink'){
+if(!confirm('Bạn chắc chắn muốn hủy liên kết Discord khỏi tài khoản Minecraft này?'))return;
+button.disabled=true;status.textContent='Đang hủy liên kết...';
+try{
+const r=await fetch(API+'/api/discord/unlink',{method:'POST',headers:{Authorization:'Bearer '+token}});
+const d=await r.json();if(!r.ok)throw new Error(d.message||'Không thể hủy liên kết.');
+status.textContent=d.unlinked?'Đã hủy liên kết Discord.':'Tài khoản chưa có liên kết.';
+await refresh();
+}catch(e){status.textContent=e.message||'Không thể hủy liên kết.';button.disabled=false;}
+return;
+}
+button.disabled=true;status.textContent='Đang mở xác nhận Discord...';
+try{
+const r=await fetch(API+'/api/discord/link',{headers:{Authorization:'Bearer '+token}});
+const d=await r.json();if(!r.ok||!d.url)throw new Error(d.message||'Không tạo được liên kết.');
+location.href=d.url;
+}catch(e){status.textContent=e.message||'Không thể bắt đầu liên kết.';button.disabled=false;}
+});
 refresh();
+})();
 })();</script></body></html>
