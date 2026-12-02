@@ -140,7 +140,7 @@ public final class NightmareLink extends JavaPlugin implements Listener {
                 if (matches.isEmpty()) throw new IllegalArgumentException("Không tìm thấy yêu cầu đang chờ của " + target + ".");
                 if (matches.size() > 1) {
                     StringBuilder detail = new StringBuilder("Người chơi có nhiều yêu cầu đang chờ. Hãy duyệt bằng ID hoặc số thứ tự:");
-                    for (JsonObject item : matches) detail.append("\\n").append(item.get("id").getAsString());
+                    for (JsonObject item : matches) detail.append("\n").append(item.get("id").getAsString());
                     send(admin, "§e" + detail);
                     return;
                 }
