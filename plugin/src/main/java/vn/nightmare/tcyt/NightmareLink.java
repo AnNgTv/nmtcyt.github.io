@@ -65,6 +65,9 @@ public final class NightmareLink extends JavaPlugin implements Listener {
             return true;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("duyet")) {
+            if (!authMeLoggedIn(player)) {
+                player.sendMessage("§cBạn phải đăng nhập AuthMe trước khi duyệt yêu cầu."); return true;
+            }
             if (!player.hasPermission("nightmarelink.admin") && !player.hasPermission("nightmarelink.owner")) {
                 player.sendMessage("§cBạn không có quyền duyệt yêu cầu."); return true;
             }
@@ -427,7 +430,7 @@ public final class NightmareLink extends JavaPlugin implements Listener {
                 post("/internal/commands/" + id + "/complete", ack);
                 Bukkit.getScheduler().runTask(this, () -> {
                     Player recipient = Bukkit.getPlayerExact(username);
-                    if (recipient == null || !recipient.isOnline()) return;
+                    if (recipient == null || !recipient.isOnline() || !authMeLoggedIn(recipient)) return;
                     recipient.sendMessage("§8[§cNIGHTMARE§8] " + (completed ? "§a" : "§c") + resultMessage + " §7(Mã: " + id + ")");
                     Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
                         try {
