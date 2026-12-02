@@ -101,8 +101,51 @@ public final class NightmareLink extends JavaPlugin implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         Bukkit.getScheduler().runTaskLater(this, () -> {
-            if (event.getPlayer().isOnline()) syncOnePlayer(event.getPlayer());
+            Player player = event.getPlayer();
+            if (!player.isOnline()) return;
+            syncOnePlayer(player);
+            deliverQueuedNotifications(player);
         }, 40L);
+    }
+
+    private void deliverQueuedNotifications(Player player) {
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            try {
+                String username = java.net.URLEncoder.encode(player.getName(), StandardCharsets.UTF_8);
+                JsonObject response = get("/internal/commands/notifications?username=" + username);
+                if (!response.has("notifications") || !response.get("notifications").isJsonArray()) return;
+                java.util.List<String> deliveredIds = new java.util.ArrayList<>();
+                java.util.List<String> messages = new java.util.ArrayList<>();
+                for (var element : response.getAsJsonArray("notifications")) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject item = element.getAsJsonObject();
+                    String id = item.get("id").getAsString();
+                    String status = item.get("status").getAsString();
+                    String message = item.has("message") && !item.get("message").isJsonNull()
+                        ? item.get("message").getAsString() : "Yêu cầu đã được xử lý.";
+                    messages.add(("completed".equalsIgnoreCase(status) ? "§a[Thành công] " : "§c[Thất bại] ") + message + " §7(Mã: " + id + ")");
+                    deliveredIds.add(id);
+                }
+                if (deliveredIds.isEmpty()) return;
+                Bukkit.getScheduler().runTask(this, () -> {
+                    if (!player.isOnline()) return;
+                    for (String message : messages) player.sendMessage("§8[§cNIGHTMARE§8] " + message);
+                    Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+                        try {
+                            JsonObject ack = new JsonObject();
+                            com.google.gson.JsonArray ids = new com.google.gson.JsonArray();
+                            for (String id : deliveredIds) ids.add(id);
+                            ack.add("ids", ids);
+                            post("/internal/commands/notifications/ack", ack);
+                        } catch (Exception e) {
+                            getLogger().warning("Could not acknowledge player notifications: " + e.getClass().getSimpleName());
+                        }
+                    });
+                });
+            } catch (Exception e) {
+                getLogger().warning("Queued player notification fetch failed: " + e.getClass().getSimpleName());
+            }
+        });
     }
 
     // Snapshot is read from the live server APIs, never parsed from chat/RCON output.
