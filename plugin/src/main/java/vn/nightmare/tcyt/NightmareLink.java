@@ -158,7 +158,9 @@ public final class NightmareLink extends JavaPlugin implements Listener {
         send(admin, "§eĐang duyệt yêu cầu " + requestId + "...");
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             try {
-                postAdmin("/internal/commands/" + requestId + "/approve", new JsonObject());
+                JsonObject approval = new JsonObject();
+                approval.addProperty("moderator", admin.getName());
+                postAdmin("/internal/commands/" + requestId + "/approve", approval);
                 send(admin, "§aĐã duyệt yêu cầu " + requestId + ". Server sẽ tự xử lý khi đến lượt.");
             } catch (Exception e) {
                 send(admin, "§cDuyệt thất bại: " + e.getMessage());
