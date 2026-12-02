@@ -71,23 +71,96 @@ public final class NightmareLink extends JavaPlugin implements Listener {
             if (adminKey == null || adminKey.length() < 32) {
                 player.sendMessage("§cChưa cấu hình admin-key trong NightmareLink/config.yml."); return true;
             }
-            String requestId = args[1];
-            if (!requestId.matches("[0-9a-fA-F-]{36}")) {
-                player.sendMessage("§cMã yêu cầu không hợp lệ."); return true;
+            String target = args[1];
+            if (target.equalsIgnoreCase("list")) {
+                listPendingRequests(player);
+            } else if (target.matches("[0-9a-fA-F-]{36}")) {
+                approveRequest(player, target);
+            } else {
+                resolveApprovalTarget(player, target);
             }
-            player.sendMessage("§eĐang duyệt yêu cầu " + requestId + "...");
-            Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
-                try {
-                    JsonObject result = postAdmin("/internal/commands/" + requestId + "/approve", new JsonObject());
-                    send(player, "§aĐã duyệt yêu cầu " + requestId + ". Plugin sẽ tự xử lý khi đến lượt.");
-                } catch (Exception e) {
-                    send(player, "§cDuyệt thất bại: " + e.getMessage());
-                }
-            });
             return true;
         }
-        player.sendMessage("§cDùng: §f/nmtcyt sync §7hoặc §f/nmtcyt duyet <ID>");
+        player.sendMessage("§cDùng: §f/nmtcyt sync §7hoặc §f/nmtcyt duyet <ID|player|số thứ tự|list>");
         return true;
+    }
+
+    private void listPendingRequests(Player admin) {
+        admin.sendMessage("§eĐang tải danh sách yêu cầu chờ duyệt...");
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            try {
+                JsonObject response = get("/internal/commands/pending");
+                var requests = response.getAsJsonArray("requests");
+                Bukkit.getScheduler().runTask(this, () -> {
+                    if (!admin.isOnline()) return;
+                    if (requests == null || requests.size() == 0) {
+                        admin.sendMessage("§aHiện không có yêu cầu nào đang chờ."); return;
+                    }
+                    admin.sendMessage("§8[§cNIGHTMARE§8] §eDanh sách yêu cầu chờ duyệt:");
+                    int index = 0;
+                    for (var element : requests) {
+                        if (!element.isJsonObject()) continue;
+                        JsonObject item = element.getAsJsonObject();
+                        index++;
+                        String id = item.get("id").getAsString();
+                        String username = item.get("username").getAsString();
+                        String type = item.get("type").getAsString();
+                        long amount = item.get("amount").getAsLong();
+                        admin.sendMessage("§e" + index + ". §f" + username + " §7· §a" + amount + ("points".equalsIgnoreCase(type) ? " xu" : " tiền") + " §8| §7" + id);
+                    }
+                    admin.sendMessage("§7Duyệt bằng: §f/nmtcyt duyet <số thứ tự|player|ID>");
+                });
+            } catch (Exception e) {
+                send(admin, "§cKhông tải được danh sách yêu cầu: " + e.getMessage());
+            }
+        });
+    }
+
+    private void resolveApprovalTarget(Player admin, String target) {
+        admin.sendMessage("§eĐang tìm yêu cầu phù hợp...");
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            try {
+                JsonObject response = get("/internal/commands/pending");
+                if (!response.has("requests") || !response.get("requests").isJsonArray()) throw new IOException("Backend trả về danh sách không hợp lệ.");
+                var requests = response.getAsJsonArray("requests");
+                java.util.List<JsonObject> matches = new java.util.ArrayList<>();
+                if (target.matches("[0-9]{1,3}")) {
+                    int number = Integer.parseInt(target);
+                    if (number < 1 || number > requests.size()) throw new IllegalArgumentException("Số thứ tự không tồn tại. Dùng /nmtcyt duyet list để xem danh sách.");
+                    JsonObject item = requests.get(number - 1).getAsJsonObject();
+                    matches.add(item);
+                } else {
+                    if (!target.matches("[A-Za-z0-9_]{1,16}")) throw new IllegalArgumentException("Hãy nhập UUID, tên người chơi hoặc số thứ tự.");
+                    for (var element : requests) {
+                        if (!element.isJsonObject()) continue;
+                        JsonObject item = element.getAsJsonObject();
+                        if (target.equalsIgnoreCase(item.get("username").getAsString())) matches.add(item);
+                    }
+                }
+                if (matches.isEmpty()) throw new IllegalArgumentException("Không tìm thấy yêu cầu đang chờ của " + target + ".");
+                if (matches.size() > 1) {
+                    StringBuilder detail = new StringBuilder("Người chơi có nhiều yêu cầu đang chờ. Hãy duyệt bằng ID hoặc số thứ tự:");
+                    for (JsonObject item : matches) detail.append("\\n").append(item.get("id").getAsString());
+                    send(admin, "§e" + detail);
+                    return;
+                }
+                approveRequest(admin, matches.get(0).get("id").getAsString());
+            } catch (Exception e) {
+                send(admin, "§c" + e.getMessage());
+            }
+        });
+    }
+
+    private void approveRequest(Player admin, String requestId) {
+        send(admin, "§eĐang duyệt yêu cầu " + requestId + "...");
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            try {
+                postAdmin("/internal/commands/" + requestId + "/approve", new JsonObject());
+                send(admin, "§aĐã duyệt yêu cầu " + requestId + ". Server sẽ tự xử lý khi đến lượt.");
+            } catch (Exception e) {
+                send(admin, "§cDuyệt thất bại: " + e.getMessage());
+            }
+        });
     }
 
     private boolean authMeLoggedIn(Player player) {
