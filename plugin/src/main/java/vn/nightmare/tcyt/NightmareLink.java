@@ -168,17 +168,28 @@ public final class NightmareLink extends JavaPlugin implements Listener {
             Class<?> cls = Class.forName("fr.xephi.authme.api.v3.AuthMeApi");
             Object api = cls.getMethod("getInstance").invoke(null);
             return api != null && Boolean.TRUE.equals(cls.getMethod("isAuthenticated", Player.class).invoke(api, player));
-        } catch (Exception e) { getLogger().warning("AuthMe API check failed."); return false; }
+        } catch (Exception e) { getLogger().fine("AuthMe API check failed: " + e.getClass().getSimpleName()); return false; }
     }
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        Bukkit.getScheduler().runTaskLater(this, () -> {
-            Player player = event.getPlayer();
-            if (!player.isOnline()) return;
+        Bukkit.getScheduler().runTaskLater(this, () -> awaitAuthMeLogin(event.getPlayer(), 0), 40L);
+    }
+
+    // AuthMe exposes the player entity before authentication. Do not sync or disclose
+    // account-specific notifications until the player has actually logged in.
+    private void awaitAuthMeLogin(Player player, int attempts) {
+        if (!player.isOnline()) return;
+        if (authMeLoggedIn(player)) {
             syncOnePlayer(player);
             deliverQueuedNotifications(player);
-        }, 40L);
+            return;
+        }
+        if (attempts >= 300) {
+            getLogger().warning("AuthMe login wait expired for " + player.getName() + "; queued messages remain pending.");
+            return;
+        }
+        Bukkit.getScheduler().runTaskLater(this, () -> awaitAuthMeLogin(player, attempts + 1), 20L);
     }
 
     private void deliverQueuedNotifications(Player player) {
@@ -434,7 +445,6 @@ public final class NightmareLink extends JavaPlugin implements Listener {
                 getLogger().severe("Could not acknowledge website command " + id + ". It remains processing for manual review.");
             }
         });
-        if (success) Bukkit.broadcastMessage("§8[§cNIGHTMARE§8] §aĐã xử lý yêu cầu website cho §e" + username + "§a.");
     }
 
     private void send(Player player, String msg) {
