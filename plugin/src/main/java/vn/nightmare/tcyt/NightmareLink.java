@@ -341,6 +341,22 @@ public final class NightmareLink extends JavaPlugin implements Listener {
                 ack.addProperty("success", completed);
                 ack.addProperty("message", resultMessage);
                 post("/internal/commands/" + id + "/complete", ack);
+                Bukkit.getScheduler().runTask(this, () -> {
+                    Player recipient = Bukkit.getPlayerExact(username);
+                    if (recipient == null || !recipient.isOnline()) return;
+                    recipient.sendMessage("§8[§cNIGHTMARE§8] " + (completed ? "§a" : "§c") + resultMessage + " §7(Mã: " + id + ")");
+                    Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+                        try {
+                            JsonObject notificationAck = new JsonObject();
+                            com.google.gson.JsonArray ids = new com.google.gson.JsonArray();
+                            ids.add(id);
+                            notificationAck.add("ids", ids);
+                            post("/internal/commands/notifications/ack", notificationAck);
+                        } catch (Exception notifyError) {
+                            getLogger().warning("Could not acknowledge online player notification: " + notifyError.getClass().getSimpleName());
+                        }
+                    });
+                });
             } catch (Exception e) {
                 getLogger().severe("Could not acknowledge website command " + id + ". It remains processing for manual review.");
             }
