@@ -5,4 +5,31 @@
 <section class="hero"><div class="wrap"><span class="eyebrow">WELCOME BACK</span><h1 class="title">Đăng <span class="grad">nhập</span></h1></div></section><section class="section"><div class="wrap"><form class="panel" style="max-width:480px;margin:auto"><label class="field">Tên tài khoản<input id="username" required minlength="3" maxlength="16" autocomplete="username"></label><label class="field">Mật khẩu<input id="password" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">Đăng nhập</button><p id="status" class="status"></p><p class="muted">Chưa có tài khoản? <a href="register/">Đăng ký</a></p></form></div></section>
 </main><footer class="foot"><div class="wrap">© <span id="year"></span> NIGHTMARE TCYT · Enter the Darkness</div></footer><script>document.getElementById('year').textContent=new Date().getFullYear();
 const form=document.querySelector('form');form.addEventListener('submit',async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;const status=document.getElementById('status');try{const username=document.getElementById('username').value.trim(),password=document.getElementById('password').value;const r=await fetch('https://minecraftrechargebackend.onrender.com/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});const d=await r.json();if(!r.ok||d.status!=='success')throw Error(d.message||'Thao tác thất bại');localStorage.setItem("mc_token",d.token);localStorage.setItem("mc_user",d.username||username);status.textContent="Đăng nhập thành công!";location.href="profile/"}catch(err){status.textContent=err.message}finally{b.disabled=false}});
+</script><script>
+(function(){
+  const nav=document.querySelector('nav.links');
+  const token=localStorage.getItem('mc_token');
+  if(!nav||!token)return;
+  fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{headers:{Authorization:'Bearer '+token}})
+    .then(async r=>{const d=await r.json();if(!r.ok||d.status!=='success')throw Error('session');return d;})
+    .then(()=>{
+      nav.querySelectorAll('a').forEach(a=>{
+        const href=(a.getAttribute('href')||'').replace(/^\.\//,'').replace(/\/$/,'');
+        if(href==='login'||href==='register')a.remove();
+      });
+      if(!nav.querySelector('[data-auth-logout]')){
+        const logout=document.createElement('a');
+        logout.href='#logout';logout.textContent='Đăng xuất';logout.dataset.authLogout='1';
+        logout.addEventListener('click',e=>{
+          e.preventDefault();localStorage.removeItem('mc_token');localStorage.removeItem('mc_user');
+          localStorage.removeItem('nmtcyt_last_credit');location.href='/nmtcyt.github.io/';
+        });
+        nav.appendChild(logout);
+      }
+    })
+    .catch(()=>{
+      localStorage.removeItem('mc_token');
+      localStorage.removeItem('mc_user');
+    });
+})();
 </script></body></html>
