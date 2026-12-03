@@ -5,7 +5,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#08060c">
   <meta name="description" content="Nạp xu và ủng hộ máy chủ NIGHTMARE TCYT qua VietQR.">
-  <title>Ủng hộ & Nạp xu | NIGHTMARE TCYT</title>
+  <title>Nạp server & Nạp web | NIGHTMARE TCYT</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
@@ -21,13 +21,13 @@
 <body>
 <header class="nav"><div class="wrap navin"><a class="brand" href="./">☠ NIGHTMARE <span>TCYT</span></a><nav class="links"><a href="./">Trang chủ</a><a href="profile/">Hồ sơ</a><a href="ungho/">Ủng hộ</a><a href="news/">Tin tức</a><a href="rules/">Nội quy</a><a href="rank/">Xếp hạng</a><a href="shop/">Cửa hàng</a><a href="support/">Hỗ trợ</a><a href="login/">Đăng nhập</a></nav></div></header>
 <main>
-<section class="hero"><div class="wrap"><span class="eyebrow">SUPPORT THE NIGHT</span><h1 class="title">Nạp xu & <span class="grad">Ủng hộ</span></h1><p class="muted">Mỗi giao dịch đều góp phần duy trì thế giới NIGHTMARE TCYT.</p></div></section>
+<section class="hero"><div class="wrap"><span class="eyebrow">SUPPORT THE NIGHT</span><h1 class="title">Nạp server & <span class="grad">Nạp web</span></h1><p class="muted">Chọn đúng nơi nhận tiền: xu Minecraft hoặc số dư ví website.</p></div></section>
 <section class="section"><div class="wrap layout">
   <article class="card">
     <h2>💳 Tạo giao dịch</h2><p class="muted">Đăng nhập bằng tài khoản website trước khi tạo đơn.</p>
     <div class="field"><label>Loại giao dịch</label><div class="types">
-      <label class="type"><input type="radio" name="type" value="recharge" checked> <strong>💰 Nạp số dư</strong><small>Tiền vào ví, đổi xu sau tại hồ sơ</small></label>
-      <label class="type"><input type="radio" name="type" value="donation"> <strong>❤️ Ủng hộ</strong><small>Thêm 5% bonus</small></label>
+      <label class="type"><input type="radio" name="type" value="recharge" checked> <strong>🌐 Nạp vào web</strong><small>Tiền VNĐ vào ví để mua hàng tại Cửa hàng</small></label>
+      <label class="type"><input type="radio" name="type" value="donation"> <strong>🎮 Nạp vào server</strong><small>Cộng xu trực tiếp vào tài khoản Minecraft</small></label>
     </div></div>
     <div class="field"><label for="amount">Số tiền</label><select id="amount"><option value="10000">10.000đ</option><option value="20000">20.000đ</option><option value="50000">50.000đ</option><option value="100000">100.000đ</option><option value="200000">200.000đ</option><option value="500000">500.000đ</option><option value="1000000">1.000.000đ</option></select></div>
     <div class="summary"><div class="sumrow"><span id="base-label">Số dư vào ví / xu gốc</span><strong id="base">10.000đ</strong></div><div class="sumrow"><span>Bonus</span><strong id="bonus">0% · +0 xu</strong></div><div class="sumrow"><span>Tổng nhận</span><strong class="total" id="total">100 xu</strong></div><p class="note" id="rate-note">Tỷ lệ cơ bản: 10.000đ = 100 xu.</p></div>
@@ -64,7 +64,7 @@
     if(type==='recharge'){
       $('base-label').textContent='Số dư vào ví';$('base').textContent=money(amount);$('bonus').textContent='Không áp dụng';
       $('total').textContent=money(amount);
-      $('rate-note').textContent='Tiền sẽ được cộng vào số dư ví. Bạn có thể đổi sang xu trong Hồ sơ cá nhân với tỷ lệ 1.000đ = 10 xu.';
+      $('rate-note').textContent='Tiền sẽ được cộng vào ví website để thanh toán tại Cửa hàng. Không chuyển thành xu Minecraft.';
       return;
     }
     $('base-label').textContent='Xu gốc';const base=Math.floor(amount/1000*config.rate);
@@ -72,7 +72,7 @@
     const extra=Math.floor(base*pct/100);
     $('base').textContent=points(base);$('bonus').textContent=pct+'% · +'+points(extra);
     $('total').textContent=points(base+extra);
-    $('rate-note').textContent='Ủng hộ vẫn áp dụng bonus theo cấu hình hiện tại.';
+    $('rate-note').textContent='Xu sẽ được cộng trực tiếp vào tài khoản Minecraft sau khi SePay xác nhận. Bonus áp dụng theo cấu hình hiện tại.';
   }
   async function loadConfig(){
     try{
@@ -88,7 +88,7 @@
     try{
       const r=await fetch(API+'/api/payments/orders/'+encodeURIComponent(activeOrder.id),{headers:{Authorization:'Bearer '+token()}});
       const d=await r.json();if(!r.ok||!d.order)throw Error(d.message||'Không đọc được trạng thái đơn.');
-      const o=d.order;const labels={pending:'Đang chờ SePay xác nhận',paid:'Đã nhận tiền · đang xử lý',fulfilled:o.type==='recharge'?'Đã cộng vào số dư ví':'Đã cộng xu thành công',needs_review:'Cần quản trị viên kiểm tra',expired:'Đơn đã hết hạn'};
+      const o=d.order;const labels={pending:'Đang chờ SePay xác nhận',paid:'Đã nhận tiền · đang xử lý',fulfilled:o.type==='recharge'?'Đã cộng vào ví website':'Đã cộng xu vào server',needs_review:'Cần quản trị viên kiểm tra',expired:'Đơn đã hết hạn'};
       $('order-status').textContent=labels[o.status]||o.status;
       if(['fulfilled','needs_review','expired'].includes(o.status)&&pollTimer){clearInterval(pollTimer);pollTimer=null;}
     }catch(e){$('order-status').textContent=e.message;}
@@ -104,7 +104,7 @@
       activeOrder=d.order;$('empty').classList.add('hidden');$('payment').classList.remove('hidden');
       $('qr').src=d.order.qrUrl;$('bank').textContent=d.order.bank.accountName+' · '+d.order.bank.account;
       $('payment-code').textContent=d.order.transferContent;$('pay-amount').textContent=money(d.order.amount);
-      $('pay-points').textContent=d.order.type==='recharge'?money(d.order.amount)+' vào ví':points(d.order.totalPoints)+' (gồm '+d.order.bonusPercent+'% bonus)';document.querySelector('#payment .summary .sumrow:nth-child(2) span').textContent=d.order.type==='recharge'?'Số dư nhận':'Xu dự kiến';
+      $('pay-points').textContent=d.order.type==='recharge'?money(d.order.amount)+' vào ví web':points(d.order.totalPoints)+' vào server';document.querySelector('#payment .summary .sumrow:nth-child(2) span').textContent=d.order.type==='recharge'?'Ví web nhận':'Xu server nhận';
       $('order-status').textContent='Đang chờ SePay xác nhận';await refreshOrder();
       if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(refreshOrder,5000);
       b.textContent='Đã tạo đơn';$('form-status').textContent='Hãy quét QR và chuyển khoản trong 30 phút.';
