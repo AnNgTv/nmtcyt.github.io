@@ -54,7 +54,7 @@
   const API='https://minecraftrechargebackend.onrender.com';
   const $=id=>document.getElementById(id);
   const token=()=>localStorage.getItem('mc_token')||'';
-  let config=null, activeOrder=null, pollTimer=null;
+  let config=null, activeOrder=null, pollTimer=null, firstBonusEligible=false;
   $('year').textContent=new Date().getFullYear();
   const money=n=>Number(n).toLocaleString('vi-VN')+'đ';
   const points=n=>Number(n).toLocaleString('vi-VN')+' xu';
@@ -70,19 +70,28 @@
     }
     $('base-label').textContent='Xu gốc';const base=Math.floor(amount/1000*config.rate);
     const eventPct=Number(config.eventBonus)||0;
-    const firstPct=type==='donation'?Number(config.firstTimeBonus ?? config.donationBonus)||5:0;
+    const firstPct=type==='donation'&&firstBonusEligible?(Number(config.firstTimeBonus ?? config.donationBonus)||5):0;
     const eventExtra=Math.floor(base*eventPct/100);
     const firstExtra=Math.floor(base*firstPct/100);
     $('base').textContent=points(base);
     $('event-bonus').textContent=eventPct+'% · +'+points(eventExtra);
-    $('first-bonus').textContent=firstPct+'% · +'+points(firstExtra);
+    $('first-bonus').textContent=type!=='donation'?'Không áp dụng':firstBonusEligible?firstPct+'% · +'+points(firstExtra):'Chưa đủ điều kiện';
     $('total').textContent=points(base+eventExtra+firstExtra);
-    $('rate-note').textContent=type==='donation'?'Bonus người mới chỉ được nhận một lần, sau khi tài khoản đã vào server. Bonus event được cộng riêng cho tất cả người chơi.':'Bonus event được cộng riêng cho tất cả người chơi trong thời gian diễn ra sự kiện.';
+    $('rate-note').textContent=type==='donation'?(firstBonusEligible?'Bạn đủ điều kiện nhận bonus người mới một lần.':'Bonus người mới chỉ dành cho tài khoản chưa từng nạp server và đã vào server. '):'Bonus event được cộng riêng cho tất cả người chơi trong thời gian diễn ra sự kiện.';
   }
   async function loadConfig(){
     try{
       const r=await fetch(API+'/api/payments/config');config=await r.json();
       if(!r.ok||config.status!=='success')throw Error('Không tải được cấu hình thanh toán.');
+      const bonusRadio=document.querySelector('input[name="type"][value="donation"]');
+      if(token()){
+        try{
+          const br=await fetch(API+'/api/payments/first-bonus-status',{headers:{Authorization:'Bearer '+token()}});
+          const bd=await br.json();
+          firstBonusEligible=Boolean(br.ok&&bd.status==='success'&&bd.eligible);
+        }catch{firstBonusEligible=false;}
+      }
+      if(bonusRadio)bonusRadio.disabled=!firstBonusEligible;
       preview();
       if(config.enabled){$('create').disabled=false;$('create').textContent='Tạo mã QR thanh toán';$('form-status').textContent='';}
       else{$('create').disabled=true;$('create').textContent='Thanh toán chưa được kích hoạt';$('form-status').textContent='Backend chưa có đủ cấu hình ngân hàng và SePay. Chưa thể nhận tiền thật.';}
