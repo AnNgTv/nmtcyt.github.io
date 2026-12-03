@@ -13,9 +13,9 @@
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0,#35101f,transparent 40%),radial-gradient(ellipse at 95% 35%,#241039,transparent 38%),var(--bg);color:var(--text);font:16px/1.65 Inter,Arial,sans-serif}
     a{color:inherit;text-decoration:none}.wrap{width:min(1080px,calc(100% - 32px));margin:auto}.nav{position:sticky;top:0;background:#09070def;border-bottom:1px solid var(--line);backdrop-filter:blur(14px);z-index:5}.navin{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-weight:900;letter-spacing:.04em}.brand span{color:#ff7185}.links{display:flex;gap:18px;flex-wrap:wrap;font-size:.88rem;color:#d7ccdc}.links a:hover{color:#ff8293}
     .hero{padding:76px 0 42px;text-align:center}.eyebrow{color:#ff8293;font-size:.75rem;font-weight:800;letter-spacing:.16em}.title{font-size:clamp(2.5rem,8vw,5rem);line-height:1.05;letter-spacing:-.06em;margin:16px 0}.grad{background:linear-gradient(100deg,#ff2947,#ff9aa8,#bd83ff);color:transparent;background-clip:text}.muted{color:var(--muted)}
-    .section{padding:25px 0 55px}.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:18px;align-items:start}.card{padding:24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#1b1120e8,#0e0b14f5);box-shadow:0 18px 55px #0004}.card h2{margin:0 0 8px;font-size:1.35rem}.field{display:grid;gap:7px;margin:16px 0}.field label{font-weight:700;font-size:.9rem}.field select{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#09070d;color:white;font:inherit}.types{display:grid;grid-template-columns:1fr 1fr;gap:10px}.type{padding:14px;border:1px solid var(--line);border-radius:12px;background:#09070d;cursor:pointer}.type:has(input:checked){border-color:var(--red);background:#ff294714}.type input{accent-color:var(--red)}.type strong{display:block}.type small{color:var(--muted)}
+    .section{padding:25px 0 55px}.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:18px;align-items:start}.card{padding:24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#1b1120e8,#0e0b14f5);box-shadow:0 18px 55px #0004}.card h2{margin:0 0 8px;font-size:1.35rem}.field{display:grid;gap:7px;margin:16px 0}.field label{font-weight:700;font-size:.9rem}.field select{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#09070d;color:white;font:inherit}.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.type{padding:14px;border:1px solid var(--line);border-radius:12px;background:#09070d;cursor:pointer}.type:has(input:checked){border-color:var(--red);background:#ff294714}.type input{accent-color:var(--red)}.type strong{display:block}.type small{color:var(--muted)}
     .summary{padding:16px;border:1px solid #ad63ff55;border-radius:13px;background:#ad63ff0d;margin:18px 0}.sumrow{display:flex;justify-content:space-between;gap:12px;margin:5px 0}.total{font-size:1.5rem;font-weight:900;color:var(--green)}.btn{display:inline-flex;justify-content:center;align-items:center;width:100%;padding:13px 18px;border-radius:10px;background:linear-gradient(110deg,#c91233,var(--red));font-weight:800;border:1px solid #ff294766;color:white;font:inherit;cursor:pointer}.btn:disabled{opacity:.55;cursor:not-allowed}.status{color:#ff9aa8;overflow-wrap:anywhere;min-height:1.5em}.note{font-size:.86rem;color:var(--muted)}.qrbox{text-align:center}.qr{width:min(100%,300px);aspect-ratio:1;object-fit:contain;background:white;padding:8px;border-radius:12px}.code{font-weight:900;letter-spacing:.08em;color:#ff9aa8;font-size:1.15rem;overflow-wrap:anywhere}.copy{border:1px solid var(--line);background:#ffffff0a;color:white;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}.hidden{display:none!important}.pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#ff29471c;color:#ff9aa8;font-size:.75rem;font-weight:800}.foot{padding:28px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;margin-top:35px}
-    @media(max-width:760px){.navin{align-items:flex-start;flex-direction:column;padding:13px 0}.links{gap:12px}.hero{padding:55px 0 30px}.layout{grid-template-columns:1fr}.card{padding:19px}}
+    @media(max-width:760px){.types{grid-template-columns:1fr}.navin{align-items:flex-start;flex-direction:column;padding:13px 0}.links{gap:12px}.hero{padding:55px 0 30px}.layout{grid-template-columns:1fr}.card{padding:19px}}
   </style>
 </head>
 <body>
@@ -27,10 +27,11 @@
     <h2>💳 Tạo giao dịch</h2><p class="muted">Đăng nhập bằng tài khoản website trước khi tạo đơn.</p>
     <div class="field"><label>Loại giao dịch</label><div class="types">
       <label class="type"><input type="radio" name="type" value="recharge" checked> <strong>🌐 Nạp vào web</strong><small>Tiền VNĐ vào ví để mua hàng tại Cửa hàng</small></label>
-      <label class="type"><input type="radio" name="type" value="donation"> <strong>🎮 Nạp vào server</strong><small>Cộng xu trực tiếp vào tài khoản Minecraft</small></label>
+      <label class="type"><input type="radio" name="type" value="server"> <strong>🎮 Nạp server</strong><small>Cộng xu trực tiếp, không có bonus người mới</small></label>
+      <label class="type"><input type="radio" name="type" value="donation"> <strong>🎁 Nạp server + bonus</strong><small>Chỉ dành cho lần nạp server đầu tiên sau khi vào máy chủ</small></label>
     </div></div>
     <div class="field"><label for="amount">Số tiền</label><select id="amount"><option value="10000">10.000đ</option><option value="20000">20.000đ</option><option value="50000">50.000đ</option><option value="100000">100.000đ</option><option value="200000">200.000đ</option><option value="500000">500.000đ</option><option value="1000000">1.000.000đ</option></select></div>
-    <div class="summary"><div class="sumrow"><span id="base-label">Số dư vào ví / xu gốc</span><strong id="base">10.000đ</strong></div><div class="sumrow"><span>Bonus</span><strong id="bonus">0% · +0 xu</strong></div><div class="sumrow"><span>Tổng nhận</span><strong class="total" id="total">100 xu</strong></div><p class="note" id="rate-note">Tỷ lệ cơ bản: 10.000đ = 100 xu.</p></div>
+    <div class="summary"><div class="sumrow"><span id="base-label">Số dư vào ví / xu gốc</span><strong id="base">10.000đ</strong></div><div class="sumrow"><span>Bonus event (áp dụng cho mọi người)</span><strong id="event-bonus">0% · +0 xu</strong></div><div class="sumrow"><span>Bonus người mới (một lần)</span><strong id="first-bonus">0% · +0 xu</strong></div><div class="sumrow"><span>Tổng nhận</span><strong class="total" id="total">100 xu</strong></div><p class="note" id="rate-note">Tỷ lệ cơ bản: 10.000đ = 100 xu.</p></div>
     <button class="btn" id="create" disabled>Đang kiểm tra thanh toán...</button><p id="form-status" class="status" role="status"></p>
     <p class="note">Đơn có hiệu lực 30 phút. Chỉ chuyển đúng số tiền và nội dung được cấp cho đơn này. Không gửi ảnh QR hoặc mã thanh toán cho người khác.</p>
   </article>
@@ -62,17 +63,21 @@
     if(!config)return;
     const {amount,type}=selection();
     if(type==='recharge'){
-      $('base-label').textContent='Số dư vào ví';$('base').textContent=money(amount);$('bonus').textContent='Không áp dụng';
+      $('base-label').textContent='Số dư vào ví';$('base').textContent=money(amount);$('event-bonus').textContent='Không áp dụng';$('first-bonus').textContent='Không áp dụng';
       $('total').textContent=money(amount);
       $('rate-note').textContent='Tiền sẽ được cộng vào ví website để thanh toán tại Cửa hàng. Không chuyển thành xu Minecraft.';
       return;
     }
     $('base-label').textContent='Xu gốc';const base=Math.floor(amount/1000*config.rate);
-    const pct=config.eventBonus+config.donationBonus;
-    const extra=Math.floor(base*pct/100);
-    $('base').textContent=points(base);$('bonus').textContent=pct+'% · +'+points(extra);
-    $('total').textContent=points(base+extra);
-    $('rate-note').textContent='Xu sẽ được cộng trực tiếp vào tài khoản Minecraft sau khi SePay xác nhận. Bonus áp dụng theo cấu hình hiện tại.';
+    const eventPct=Number(config.eventBonus)||0;
+    const firstPct=type==='donation'?Number(config.firstTimeBonus ?? config.donationBonus)||5:0;
+    const eventExtra=Math.floor(base*eventPct/100);
+    const firstExtra=Math.floor(base*firstPct/100);
+    $('base').textContent=points(base);
+    $('event-bonus').textContent=eventPct+'% · +'+points(eventExtra);
+    $('first-bonus').textContent=firstPct+'% · +'+points(firstExtra);
+    $('total').textContent=points(base+eventExtra+firstExtra);
+    $('rate-note').textContent=type==='donation'?'Bonus người mới chỉ được nhận một lần, sau khi tài khoản đã vào server. Bonus event được cộng riêng cho tất cả người chơi.':'Bonus event được cộng riêng cho tất cả người chơi trong thời gian diễn ra sự kiện.';
   }
   async function loadConfig(){
     try{
