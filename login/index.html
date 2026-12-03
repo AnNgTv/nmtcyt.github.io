@@ -32,4 +32,4 @@ const form=document.querySelector('form');form.addEventListener('submit',async e
       localStorage.removeItem('mc_user');
     });
 })();
-</script></body></html>
+</script><script>(function(){const t=localStorage.getItem('mc_token');if(!t)return;fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{headers:{Authorization:'Bearer '+t}}).then(async r=>{const d=await r.json();if(r.ok&&d.status==='success')location.href='profile/';}).catch(()=>{});})();</script></body></html>
