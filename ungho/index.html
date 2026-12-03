@@ -26,11 +26,11 @@
   <article class="card">
     <h2>💳 Tạo giao dịch</h2><p class="muted">Đăng nhập bằng tài khoản website trước khi tạo đơn.</p>
     <div class="field"><label>Loại giao dịch</label><div class="types">
-      <label class="type"><input type="radio" name="type" value="recharge" checked> <strong>⚡ Nạp xu</strong><small>Bonus theo sự kiện</small></label>
+      <label class="type"><input type="radio" name="type" value="recharge" checked> <strong>💰 Nạp số dư</strong><small>Tiền vào ví, đổi xu sau tại hồ sơ</small></label>
       <label class="type"><input type="radio" name="type" value="donation"> <strong>❤️ Ủng hộ</strong><small>Thêm 5% bonus</small></label>
     </div></div>
     <div class="field"><label for="amount">Số tiền</label><select id="amount"><option value="10000">10.000đ</option><option value="20000">20.000đ</option><option value="50000">50.000đ</option><option value="100000">100.000đ</option><option value="200000">200.000đ</option><option value="500000">500.000đ</option><option value="1000000">1.000.000đ</option></select></div>
-    <div class="summary"><div class="sumrow"><span>Xu gốc</span><strong id="base">100 xu</strong></div><div class="sumrow"><span>Bonus</span><strong id="bonus">0% · +0 xu</strong></div><div class="sumrow"><span>Tổng nhận</span><strong class="total" id="total">100 xu</strong></div><p class="note" id="rate-note">Tỷ lệ cơ bản: 10.000đ = 100 xu.</p></div>
+    <div class="summary"><div class="sumrow"><span id="base-label">Số dư vào ví / xu gốc</span><strong id="base">10.000đ</strong></div><div class="sumrow"><span>Bonus</span><strong id="bonus">0% · +0 xu</strong></div><div class="sumrow"><span>Tổng nhận</span><strong class="total" id="total">100 xu</strong></div><p class="note" id="rate-note">Tỷ lệ cơ bản: 10.000đ = 100 xu.</p></div>
     <button class="btn" id="create" disabled>Đang kiểm tra thanh toán...</button><p id="form-status" class="status" role="status"></p>
     <p class="note">Đơn có hiệu lực 30 phút. Chỉ chuyển đúng số tiền và nội dung được cấp cho đơn này. Không gửi ảnh QR hoặc mã thanh toán cho người khác.</p>
   </article>
@@ -60,12 +60,19 @@
   function selection(){return {amount:Number($('amount').value),type:document.querySelector('input[name="type"]:checked').value};}
   function preview(){
     if(!config)return;
-    const {amount,type}=selection(),base=Math.floor(amount/1000*config.rate);
-    const pct=config.eventBonus+(type==='donation'?config.donationBonus:0);
+    const {amount,type}=selection();
+    if(type==='recharge'){
+      $('base').textContent=money(amount);$('bonus').textContent='Không áp dụng';
+      $('total').textContent=money(amount);
+      $('rate-note').textContent='Tiền sẽ được cộng vào số dư ví. Bạn có thể đổi sang xu trong Hồ sơ cá nhân với tỷ lệ 1.000đ = 10 xu.';
+      return;
+    }
+    const base=Math.floor(amount/1000*config.rate);
+    const pct=config.eventBonus+config.donationBonus;
     const extra=Math.floor(base*pct/100);
     $('base').textContent=points(base);$('bonus').textContent=pct+'% · +'+points(extra);
     $('total').textContent=points(base+extra);
-    $('rate-note').textContent='Tỷ lệ cơ bản: 10.000đ = '+points(config.rate*10)+'. Bonus được cộng dồn, không nhân chồng.';
+    $('rate-note').textContent='Ủng hộ vẫn áp dụng bonus theo cấu hình hiện tại.';
   }
   async function loadConfig(){
     try{
@@ -97,7 +104,7 @@
       activeOrder=d.order;$('empty').classList.add('hidden');$('payment').classList.remove('hidden');
       $('qr').src=d.order.qrUrl;$('bank').textContent=d.order.bank.accountName+' · '+d.order.bank.account;
       $('payment-code').textContent=d.order.transferContent;$('pay-amount').textContent=money(d.order.amount);
-      $('pay-points').textContent=points(d.order.totalPoints)+' (gồm '+d.order.bonusPercent+'% bonus)';
+      $('pay-points').textContent=d.order.type==='recharge'?money(d.order.amount)+' vào ví':points(d.order.totalPoints)+' (gồm '+d.order.bonusPercent+'% bonus)';document.querySelector('#payment .summary .sumrow:nth-child(2) span').textContent=d.order.type==='recharge'?'Số dư nhận':'Xu dự kiến';
       $('order-status').textContent='Đang chờ SePay xác nhận';await refreshOrder();
       if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(refreshOrder,5000);
       b.textContent='Đã tạo đơn';$('form-status').textContent='Hãy quét QR và chuyển khoản trong 30 phút.';
