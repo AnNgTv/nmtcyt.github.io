@@ -108,4 +108,4 @@
   loadConfig();
 })();
 </script>
-</body></html>
+<script>(function(){const nav=document.querySelector('nav.links'),token=localStorage.getItem('mc_token');if(!nav||!token)return;fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{headers:{Authorization:'Bearer '+token}}).then(async r=>{const d=await r.json();if(!r.ok||d.status!=='success')throw Error('session');return d;}).then(()=>{nav.querySelectorAll('a').forEach(a=>{const h=(a.getAttribute('href')||'').replace(/^\.\//,'').replace(/\/$/,'');if(h==='login'||h==='register')a.remove();});if(!nav.querySelector('[data-auth-logout]')){const a=document.createElement('a');a.href='#logout';a.textContent='Đăng xuất';a.dataset.authLogout='1';a.onclick=e=>{e.preventDefault();localStorage.removeItem('mc_token');localStorage.removeItem('mc_user');localStorage.removeItem('nmtcyt_last_credit');location.href='/nmtcyt.github.io/';};nav.appendChild(a);}}).catch(()=>{localStorage.removeItem('mc_token');localStorage.removeItem('mc_user');});})();</script></body></html>
