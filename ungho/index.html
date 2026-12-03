@@ -62,12 +62,12 @@
     if(!config)return;
     const {amount,type}=selection();
     if(type==='recharge'){
-      $('base').textContent=money(amount);$('bonus').textContent='Không áp dụng';
+      $('base-label').textContent='Số dư vào ví';$('base').textContent=money(amount);$('bonus').textContent='Không áp dụng';
       $('total').textContent=money(amount);
       $('rate-note').textContent='Tiền sẽ được cộng vào số dư ví. Bạn có thể đổi sang xu trong Hồ sơ cá nhân với tỷ lệ 1.000đ = 10 xu.';
       return;
     }
-    const base=Math.floor(amount/1000*config.rate);
+    $('base-label').textContent='Xu gốc';const base=Math.floor(amount/1000*config.rate);
     const pct=config.eventBonus+config.donationBonus;
     const extra=Math.floor(base*pct/100);
     $('base').textContent=points(base);$('bonus').textContent=pct+'% · +'+points(extra);
@@ -88,7 +88,7 @@
     try{
       const r=await fetch(API+'/api/payments/orders/'+encodeURIComponent(activeOrder.id),{headers:{Authorization:'Bearer '+token()}});
       const d=await r.json();if(!r.ok||!d.order)throw Error(d.message||'Không đọc được trạng thái đơn.');
-      const o=d.order;const labels={pending:'Đang chờ SePay xác nhận',paid:'Đã nhận tiền · chờ server cộng xu',fulfilled:'Đã cộng xu thành công',needs_review:'Cần quản trị viên kiểm tra',expired:'Đơn đã hết hạn'};
+      const o=d.order;const labels={pending:'Đang chờ SePay xác nhận',paid:'Đã nhận tiền · đang xử lý',fulfilled:o.type==='recharge'?'Đã cộng vào số dư ví':'Đã cộng xu thành công',needs_review:'Cần quản trị viên kiểm tra',expired:'Đơn đã hết hạn'};
       $('order-status').textContent=labels[o.status]||o.status;
       if(['fulfilled','needs_review','expired'].includes(o.status)&&pollTimer){clearInterval(pollTimer);pollTimer=null;}
     }catch(e){$('order-status').textContent=e.message;}
