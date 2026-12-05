@@ -32,4 +32,23 @@ const form=document.querySelector('form');form.addEventListener('submit',async e
       localStorage.removeItem('mc_user');
     });
 })();
-</script><script>(function(){const t=localStorage.getItem('mc_token');if(!t)return;fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{headers:{Authorization:'Bearer '+t}}).then(async r=>{const d=await r.json();if(r.ok&&d.status==='success')location.href='profile/';}).catch(()=>{});})();</script></body></html>
+</script><script>(function(){const t=localStorage.getItem('mc_token');if(!t)return;fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{headers:{Authorization:'Bearer '+t}}).then(async r=>{const d=await r.json();if(r.ok&&d.status==='success')location.href='profile/';}).catch(()=>{});})();</script><script>
+(function(){
+  const nav=document.querySelector('nav.links');
+  const token=localStorage.getItem('mc_token');
+  if(!nav||!token)return;
+  fetch('https://minecraftrechargebackend.onrender.com/api/admin/access',{
+    headers:{Authorization:'Bearer '+token}
+  }).then(async response=>{
+    if(!response.ok)return null;
+    return response.json();
+  }).then(access=>{
+    if(!access||access.owner!==true||nav.querySelector('[data-owner-dashboard]'))return;
+    const link=document.createElement('a');
+    link.href='/nmtcyt.github.io/admin/';
+    link.textContent='Owner Dashboard';
+    link.dataset.ownerDashboard='1';
+    nav.appendChild(link);
+  }).catch(()=>{});
+})();
+</script></body></html>
