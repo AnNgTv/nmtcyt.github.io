@@ -12,18 +12,18 @@
 @media(max-width:700px){.navin{align-items:flex-start;flex-direction:column;padding:13px 0}.links{gap:12px}.hero{padding:48px 0 20px}.post{grid-template-columns:1fr}.post img{width:100%;height:170px}}
 </style></head>
 <body>
-<header class="nav"><div class="wrap navin"><a class="brand" href="./">☠ NIGHTMARE <span>TCYT</span></a><nav class="links"><a href="./">Trang chủ</a><a href="profile/">Hồ sơ</a><a href="ungho/">Ủng hộ</a><a href="news/">Tin tức</a><a href="rules/">Nội quy</a><a href="rank/">Xếp hạng</a><a href="shop/">Cửa hàng</a><a href="support/">Hỗ trợ</a><a href="login/">Đăng nhập</a><a href="register/">Đăng ký</a></nav></div></header>
+<header class="nav"><div class="wrap navin"><a class="brand" href="/nmtcyt.github.io/">☠ NIGHTMARE <span>TCYT</span></a><nav class="links"><a href="/nmtcyt.github.io/">Trang chủ</a><a href="/nmtcyt.github.io/profile/">Hồ sơ</a><a href="/nmtcyt.github.io/ungho/">Ủng hộ</a><a href="/nmtcyt.github.io/news/">Tin tức</a><a href="/nmtcyt.github.io/rules/">Nội quy</a><a href="/nmtcyt.github.io/rank/">Xếp hạng</a><a href="/nmtcyt.github.io/shop/">Cửa hàng</a><a href="/nmtcyt.github.io/support/">Hỗ trợ</a><a href="/nmtcyt.github.io/login/">Đăng nhập</a><a href="/nmtcyt.github.io/register/">Đăng ký</a></nav></div></header>
 <main class="wrap">
 <section class="hero"><span class="eyebrow">NIGHTMARE TCYT · NEWSROOM</span><h1 class="title" id="page-title">Tin tức <span class="grad">NIGHTMARE</span></h1><p class="muted" id="page-desc">Chọn chuyên mục để theo dõi những cập nhật mới nhất.</p></section>
 <section class="section" id="category-home">
  <div class="grid">
-  <a class="card category" href="news/?category=server-update"><span class="eyebrow">SERVER UPDATE</span><h2>⛏ Cập nhật máy chủ</h2><p>Phiên bản, tính năng, plugin, bảo trì, thay đổi và sự kiện trong Minecraft.</p><p class="muted" id="server-count">Đang tải tin mới...</p></a>
-  <a class="card category" href="news/?category=community"><span class="eyebrow">COMMUNITY</span><h2>🌐 Cộng đồng</h2><p>Hoạt động Discord, sự kiện cộng đồng, thông báo Owner/Staff và tin từ người chơi.</p><p class="muted" id="community-count">Đang tải tin mới...</p></a>
+  <a class="card category" href="/nmtcyt.github.io/news/?category=server-update"><span class="eyebrow">SERVER UPDATE</span><h2>⛏ Cập nhật máy chủ</h2><p>Phiên bản, tính năng, plugin, bảo trì, thay đổi và sự kiện trong Minecraft.</p><p class="muted" id="server-count">Đang tải tin mới...</p></a>
+  <a class="card category" href="/nmtcyt.github.io/news/?category=community"><span class="eyebrow">COMMUNITY</span><h2>🌐 Cộng đồng</h2><p>Hoạt động Discord, sự kiện cộng đồng, thông báo Owner/Staff và tin từ người chơi.</p><p class="muted" id="community-count">Đang tải tin mới...</p></a>
  </div>
  <div class="section"><h2>Bài viết mới nhất</h2><div id="latest-list"><div class="empty">Đang tải tin tức...</div></div></div>
 </section>
 <section class="section" id="category-view" hidden>
- <div class="row" style="justify-content:space-between"><a class="btn alt" href="news/">← Tất cả chuyên mục</a><span class="eyebrow" id="category-label"></span></div>
+ <div class="row" style="justify-content:space-between"><a class="btn alt" href="/nmtcyt.github.io/news/">← Tất cả chuyên mục</a><span class="eyebrow" id="category-label"></span></div>
  <div id="article-list" style="margin-top:18px"><div class="empty">Đang tải...</div></div>
 </section>
 <section class="panel manage" id="manage-panel" hidden>
@@ -50,7 +50,7 @@ const labels={'server-update':'SERVER UPDATE','community':'COMMUNITY'};
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function date(v){return v?new Date(v).toLocaleString('vi-VN'):'Chưa rõ ngày';}
 async function api(path,opts={}){const headers={...(opts.headers||{})};if(token)headers.Authorization='Bearer '+token;if(opts.body)headers['Content-Type']='application/json';const r=await fetch(API+path,{...opts,headers});const d=await r.json().catch(()=>({message:'Phản hồi không hợp lệ'}));if(!r.ok)throw Error(d.message||'Yêu cầu thất bại');return d;}
-function postCard(a){return '<article class="post">'+(a.coverImage?'<img src="'+esc(a.coverImage)+'" alt="" loading="lazy">':'')+'<div><small>'+esc(labels[a.category]||a.category)+' · '+esc(date(a.publishedAt||a.createdAt))+'</small><h3><a href="news/article.html?slug='+encodeURIComponent(a.slug)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.excerpt||'Mở bài viết để xem chi tiết.')+'</p><p style="margin-top:8px"><a class="btn alt" href="news/article.html?slug='+encodeURIComponent(a.slug)+'">Đọc bài viết →</a></p></div></article>';}
+function postCard(a){return '<article class="post">'+(a.coverImage?'<img src="'+esc(a.coverImage)+'" alt="" loading="lazy">':'')+'<div><small>'+esc(labels[a.category]||a.category)+' · '+esc(date(a.publishedAt||a.createdAt))+'</small><h3><a href="/nmtcyt.github.io/news/article.html?slug='+encodeURIComponent(a.slug)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.excerpt||'Mở bài viết để xem chi tiết.')+'</p><p style="margin-top:8px"><a class="btn alt" href="/nmtcyt.github.io/news/article.html?slug='+encodeURIComponent(a.slug)+'">Đọc bài viết →</a></p></div></article>';}
 async function loadHome(){
  const [s,c]=await Promise.all([api('/api/news?category=server-update'),api('/api/news?category=community')]);
  $('server-count').textContent=s.articles.length+' bài viết';
@@ -59,7 +59,7 @@ async function loadHome(){
  $('latest-list').innerHTML=all.length?all.map(postCard).join(''):'<div class="empty">Chưa có bài viết nào. Tin mới sẽ xuất hiện tại đây.</div>';
 }
 async function loadCategory(category){
- if(!labels[category]){location.href='news/';return;}
+ if(!labels[category]){location.href='/nmtcyt.github.io/news/';return;}
  $('category-home').hidden=true;$('category-view').hidden=false;
  $('page-title').textContent=category==='server-update'?'Server Update':'Community';
  $('page-desc').textContent=category==='server-update'?'Tin tức và cập nhật mới nhất của máy chủ Minecraft.':'Hoạt động, sự kiện và thông báo dành cho cộng đồng.';
@@ -80,7 +80,7 @@ async function loadManage(){
 }
 async function refreshManage(){
  const d=await api('/api/news/manage/articles');
- $('manage-list').innerHTML=d.articles.length?d.articles.map(a=>'<div class="post"><div><small>'+esc(labels[a.category])+' · '+(a.status==='published'?'Đã đăng':'Bản nháp')+'</small><h3>'+esc(a.title)+'</h3><small>'+esc(a.author)+'</small></div><div class="row"><button class="btn alt" data-edit="'+esc(a.id)+'">Sửa</button><button class="btn danger" data-delete="'+esc(a.id)+'">Xóa</button>'+(a.status==='published'?'<a class="btn alt" href="news/article.html?slug='+encodeURIComponent(a.slug)+'" target="_blank">Xem</a>':'')+'</div></div>').join(''):'<div class="empty">Chưa có bài viết nào.</div>';
+ $('manage-list').innerHTML=d.articles.length?d.articles.map(a=>'<div class="post"><div><small>'+esc(labels[a.category])+' · '+(a.status==='published'?'Đã đăng':'Bản nháp')+'</small><h3>'+esc(a.title)+'</h3><small>'+esc(a.author)+'</small></div><div class="row"><button class="btn alt" data-edit="'+esc(a.id)+'">Sửa</button><button class="btn danger" data-delete="'+esc(a.id)+'">Xóa</button>'+(a.status==='published'?'<a class="btn alt" href="/nmtcyt.github.io/news/article.html?slug='+encodeURIComponent(a.slug)+'" target="_blank">Xem</a>':'')+'</div></div>').join(''):'<div class="empty">Chưa có bài viết nào.</div>';
 }
 async function save(status){
  const payload={category:$('news-category').value,title:$('news-title').value,excerpt:$('news-excerpt').value,coverImage:$('news-image').value,content:$('news-content').value,status};
