@@ -35,4 +35,23 @@ fetch('https://api.mcsrvstat.us/3/'+encodeURIComponent(ip)).then(r=>r.json()).th
       localStorage.removeItem('mc_user');
     });
 })();
+</script><script>
+(function(){
+  const nav=document.querySelector('nav.links');
+  const token=localStorage.getItem('mc_token');
+  if(!nav||!token)return;
+  fetch('https://minecraftrechargebackend.onrender.com/api/admin/access',{
+    headers:{Authorization:'Bearer '+token}
+  }).then(async response=>{
+    if(!response.ok)return null;
+    return response.json();
+  }).then(access=>{
+    if(!access||access.owner!==true||nav.querySelector('[data-owner-dashboard]'))return;
+    const link=document.createElement('a');
+    link.href='/nmtcyt.github.io/admin/';
+    link.textContent='Owner Dashboard';
+    link.dataset.ownerDashboard='1';
+    nav.appendChild(link);
+  }).catch(()=>{});
+})();
 </script></body></html>
