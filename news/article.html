@@ -9,4 +9,23 @@ const API='https://minecraftrechargebackend.onrender.com';const $=id=>document.g
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $('year').textContent=new Date().getFullYear();
 (async()=>{const slug=new URLSearchParams(location.search).get('slug');if(!slug){$('article').innerHTML='<p class="status">Thiếu mã bài viết.</p>';return;}try{const r=await fetch(API+'/api/news/'+encodeURIComponent(slug));const d=await r.json();if(!r.ok)throw Error(d.message||'Không tìm thấy bài viết');const a=d.article;document.title=a.title+' | NIGHTMARE TCYT';$('article').innerHTML='<span class="eyebrow">'+(a.category==='server-update'?'SERVER UPDATE':'COMMUNITY')+'</span><h1 class="title">'+esc(a.title)+'</h1><p class="muted">Đăng bởi '+esc(a.author)+' · '+esc(new Date(a.publishedAt||a.createdAt).toLocaleString('vi-VN'))+'</p>'+(a.coverImage?'<img class="cover" src="'+esc(a.coverImage)+'" alt="">':'')+(a.excerpt?'<p class="muted">'+esc(a.excerpt)+'</p>':'')+'<div class="content">'+esc(a.content)+'</div>';}catch(e){$('article').innerHTML='<p class="status">'+esc(e.message)+'</p>';}})();
+</script><script>
+(function(){
+  const nav=document.querySelector('nav.links');
+  const token=localStorage.getItem('mc_token');
+  if(!nav||!token)return;
+  fetch('https://minecraftrechargebackend.onrender.com/api/admin/access',{
+    headers:{Authorization:'Bearer '+token}
+  }).then(async response=>{
+    if(!response.ok)return null;
+    return response.json();
+  }).then(access=>{
+    if(!access||access.owner!==true||nav.querySelector('[data-owner-dashboard]'))return;
+    const link=document.createElement('a');
+    link.href='/nmtcyt.github.io/admin/';
+    link.textContent='Owner Dashboard';
+    link.dataset.ownerDashboard='1';
+    nav.appendChild(link);
+  }).catch(()=>{});
+})();
 </script></body></html>
