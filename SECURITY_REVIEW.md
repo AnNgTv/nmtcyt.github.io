@@ -1,19 +1,28 @@
-# Nightmare TCYT frontend review (2026-10-23)
+# NIGHTMARE TCYT Website and Backend Security Review
+Updated: 2026-12-06
 
-## Changes in this review
-- Guard the back-to-top listener when a page does not include `#back-to-top`.
-- Guard page-specific profile elements so a successful login check on pages such as `topup.html` or `top-nap.html` does not throw a null-reference error.
-- Escape API-provided usernames before inserting them into HTML in the recent-donors and leaderboard views.
-- Format amounts defensively and validate response status/shape for selected endpoints.
-- Trim card recharge form inputs without changing the API field names.
-- Replace the misleading generic bank-transfer QR/instructions on `index.html` and `remote_index.html` with a link to the logged-in, user-specific QR on `topup.html`.
+## Scope reviewed
+- Static website pages and Owner Dashboard.
+- Backend authentication, Owner authorization, card recharge callbacks, SePay webhook processing, payment orders, admin APIs, and MySQL-backed recharge history.
+- GitHub Actions syntax checks and Render deployment state.
 
-## Important limitations / follow-up required
-- The frontend still stores the bearer token in `localStorage`. This is vulnerable to token theft if any XSS remains. Migrating to `HttpOnly`, `Secure`, `SameSite` cookies requires coordinated backend changes and cannot safely be completed in this static frontend alone.
-- The bank transfer reference `NAP######` is generated in the browser from a username hash. Hash collisions are possible, and this repository does not include the backend bank-transfer reconciliation code. Confirm that the backend expects exactly the same format and independently validates the transfer before crediting a balance.
-- The `Recharge-Backend` and `DatabaseMySQL` plugin sources are not present in this ZIP, so password hashing, authorization, payment callback signature validation, replay protection/idempotency, SQL safety, and in-game command execution could not be audited.
-- Client-side checks are not a security boundary. The backend must validate usernames, card submissions, payment events, and authorization.
-- No changes were made to the API routes or JSON field names.
+## Verified protections
+- Backend requires `JWT_SECRET` and `DB_PASS`; no hardcoded fallback secrets are used for these values.
+- Owner-only admin APIs apply backend authentication and the server-side Owner allowlist. Hiding the dashboard in the browser is not treated as authorization.
+- SePay webhook validation checks a timestamped HMAC-SHA256 signature over the raw request body, rejects stale timestamps, validates the destination account and transfer direction, matches the payment code and exact amount, and records provider transaction IDs with a primary key to prevent replay.
+- Card recharge state, callback status, and idempotency are stored in MySQL. Callback signatures are checked, submitted card code/serial hashes are matched for newly submitted transactions, and a conditional database update claims a transaction before granting points.
+- Legacy card transaction records, recharge totals, and public recharge history are imported idempotently from the old JSON files when those files are still present on the backend filesystem.
+- Admin table output uses DOM text nodes rather than interpolating API values into HTML.
 
-## Validation
-- `node --check` passed for `assets/js/main.js` and the inline scripts in `index.html`, `remote_index.html`, `top-nap.html`, and `topup.html`.
+## Remaining risks and limitations
+- The website still stores the bearer JWT in `localStorage`. Any future XSS vulnerability could expose an active token. A move to Secure, HttpOnly, SameSite cookies requires coordinated frontend and backend changes.
+- A database update and a Minecraft RCON command cannot participate in one atomic transaction. If the RCON command succeeds but the backend loses its connection before recording completion, the card recharge remains in `processing` to prevent a duplicate credit. That case requires Owner review and reconciliation.
+- Legacy JSON data can only be imported if the original files still exist when the new backend starts. Data already lost from an ephemeral filesystem cannot be reconstructed from the repository.
+- Historical legacy card records do not contain submitted card hashes, so hash matching is applied to new card submissions; legacy records retain their imported state and are not replayed automatically.
+- This review does not prove the correctness of external provider account configuration, Render environment values, AuthMe/MySQL production data, or live Minecraft RCON behavior.
+- GitHub Pages is static hosting. The browser can show a 404-style page to non-owners, but this is not a server-generated per-user HTTP 404; backend authorization remains the actual security boundary.
+
+## Operational checks
+- Backend CI checks JavaScript syntax for the API and supporting scripts.
+- Owner Dashboard includes member, bank payment, card recharge, game request, Discord link, wallet transaction, and revenue tabs with search and pagination. Status filters are available for bank payments, card recharges, and game requests.
+- Verify the Owner Dashboard using the Owner account after deployment. Do not share passwords or bearer tokens for testing.
