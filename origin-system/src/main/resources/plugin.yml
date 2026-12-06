@@ -1,0 +1,14 @@
+name: NightmareOriginSystem
+version: 0.1.0
+main: vn.nightmare.origin.NightmareOrigin
+api-version: '1.20'
+authors: [AnNgTv]
+description: Owner-only control panel for the NIGHTMARE Origin System.
+commands:
+  origin:
+    description: Open the NIGHTMARE Origin System
+    usage: /origin
+permissions:
+  nightmareorigin.owner:
+    description: Access to the Origin System owner panel
+    default: false

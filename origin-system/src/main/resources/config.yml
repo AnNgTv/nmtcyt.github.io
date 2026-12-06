@@ -1,0 +1,13 @@
+# Set this to DUONGZX's exact Minecraft UUID before enabling owner access.
+# Example format: 00000000-0000-0000-0000-000000000000
+owner-uuid: ""
+
+appearance:
+  title: "<#8B0000><bold>NIGHTMARE</bold> <#B266FF>ORIGIN SYSTEM"
+  accent: "#B266FF"
+  primary: "#8B0000"
+  secondary: "#D4AF37"
+
+messages:
+  denied: "<#FF5555>Quyền truy cập bị từ chối."
+  welcome: "<#D4AF37>Vạn Giới Thủy Tổ <#AAAAAA>· <#B266FF>DUONGZX"
