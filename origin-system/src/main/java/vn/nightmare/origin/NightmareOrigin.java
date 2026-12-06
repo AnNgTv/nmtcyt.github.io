@@ -34,6 +34,10 @@ public final class NightmareOrigin extends JavaPlugin implements Listener, TabEx
         getLogger().info("NIGHTMARE ORIGIN SYSTEM 0.1.0 enabled.");
     }
 
+    @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        return args.length == 1 ? List.of("reload") : List.of();
+    }
+
     private boolean isOwner(Player player) {
         String raw = getConfig().getString("owner-uuid", "").trim();
         if (raw.isEmpty()) return false;
