@@ -285,5 +285,48 @@
             }
         });
     </script>
+
+<script>
+/* Validate the main website session for the legacy top-up navigation. */
+(function(){
+  const token=localStorage.getItem('mc_token');
+  const login=document.getElementById('nav-login-btn');
+  const user=document.getElementById('nav-user-info');
+  const list=document.querySelector('.nav-links');
+  if(!token||!login||!user||!list)return;
+  fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{
+    headers:{Authorization:'Bearer '+token}
+  }).then(async response=>{
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.status!=='success'||!data.user)throw new Error('invalid-session');
+    login.style.display='none';
+    user.style.display='';
+    const name=document.getElementById('nav-username');
+    if(name)name.textContent=data.user.username||localStorage.getItem('mc_user')||'Cá nhân';
+    if(!document.getElementById('nav-logout-btn')){
+      const item=document.createElement('li');
+      item.id='nav-logout-btn';
+      const link=document.createElement('a');
+      link.href='#logout';
+      link.textContent='Đăng xuất';
+      link.addEventListener('click',event=>{
+        event.preventDefault();
+        localStorage.removeItem('mc_token');
+        localStorage.removeItem('mc_user');
+        localStorage.removeItem('nmtcyt_last_credit');
+        location.href='/nmtcyt.github.io/';
+      });
+      item.appendChild(link);
+      list.appendChild(item);
+    }
+  }).catch(error=>{
+    if(error.message==='invalid-session'){
+      localStorage.removeItem('mc_token');
+      localStorage.removeItem('mc_user');
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
