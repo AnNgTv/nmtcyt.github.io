@@ -1,2 +1,64 @@
 <h1>Deployment Check: Success</h1>
-<p>If you see this, GitHub Pages is deploying from the main branch.</p>
+<p>If you see this, GitHub Pages is deploying from the main branch.</p><script>
+/* Single source of truth for signed-in navigation across the site. */
+(function(){
+  const token=localStorage.getItem('mc_token');
+  const navs=Array.from(document.querySelectorAll('nav'));
+  const legacyLogin=document.getElementById('nav-login-btn');
+  const legacyUser=document.getElementById('nav-user-info');
+  if(!token)return;
+
+  const isAuthLink=a=>{
+    const raw=a.getAttribute('href')||'';
+    let path=raw.split('?')[0].split('#')[0].replace(/\\/+$/,'');
+    try{path=new URL(path,location.href).pathname.replace(/\\/+$/,'');}catch(_){}
+    const label=(a.textContent||'').trim().toLocaleLowerCase('vi');
+    return /(?:^|\\/)(?:login|register)$/.test(path)||label==='đăng nhập'||label==='đăng ký';
+  };
+  const hideAuth=()=>{
+    navs.forEach(nav=>nav.querySelectorAll('a').forEach(a=>{
+      if(!isAuthLink(a)||a.dataset.authHidden==='1')return;
+      a.dataset.authHidden='1';
+      a.dataset.authPreviousDisplay=a.style.display||'';
+      a.style.setProperty('display','none','important');
+    }));
+    if(legacyLogin){legacyLogin.dataset.authHidden='1';legacyLogin.style.setProperty('display','none','important');}
+  };
+  const restoreAuth=()=>{
+    navs.forEach(nav=>nav.querySelectorAll('a[data-auth-hidden="1"]').forEach(a=>{
+      a.style.display=a.dataset.authPreviousDisplay||'';
+      delete a.dataset.authHidden;delete a.dataset.authPreviousDisplay;
+    }));
+    if(legacyLogin){legacyLogin.style.display='';delete legacyLogin.dataset.authHidden;}
+  };
+  const addLogout=username=>{
+    const nav=document.querySelector('nav.links, nav .nav-links, .nav-links');
+    if(!nav||document.querySelector('[data-auth-logout]')||Array.from(nav.querySelectorAll('a')).some(a=>a.textContent.trim()==='Đăng xuất'))return;
+    const link=document.createElement('a');
+    link.href='#logout';link.textContent='Đăng xuất';link.dataset.authLogout='1';
+    link.addEventListener('click',event=>{
+      event.preventDefault();
+      ['mc_token','mc_user','nmtcyt_last_credit'].forEach(key=>localStorage.removeItem(key));
+      location.href='/nmtcyt.github.io/';
+    });
+    if(nav.tagName==='UL'||nav.tagName==='OL'){
+      const item=document.createElement('li');item.appendChild(link);nav.appendChild(item);
+    }else nav.appendChild(link);
+  };
+  hideAuth();
+  fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{
+    headers:{Authorization:'Bearer '+token}
+  }).then(async response=>{
+    const data=await response.json().catch(()=>({}));
+    if(response.status===401||response.status===403){
+      ['mc_token','mc_user'].forEach(key=>localStorage.removeItem(key));
+      restoreAuth();return;
+    }
+    if(!response.ok||data.status!=='success'||!data.user)return;
+    addLogout(data.user.username);
+    const name=document.getElementById('nav-username');
+    if(name)name.textContent=data.user.username||localStorage.getItem('mc_user')||'Cá nhân';
+    if(legacyUser)legacyUser.style.display='';
+  }).catch(()=>{/* Network/server errors are temporary: never erase a session. */});
+})();
+</script>
