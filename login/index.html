@@ -5,33 +5,6 @@
 <section class="hero"><div class="wrap"><span class="eyebrow">WELCOME BACK</span><h1 class="title">Đăng <span class="grad">nhập</span></h1></div></section><section class="section"><div class="wrap"><form class="panel" style="max-width:480px;margin:auto"><label class="field">Tên tài khoản<input id="username" required minlength="3" maxlength="16" autocomplete="username"></label><label class="field">Mật khẩu<input id="password" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">Đăng nhập</button><p id="status" class="status"></p><p class="muted">Chưa có tài khoản? <a href="/nmtcyt.github.io/register/">Đăng ký</a></p></form></div></section>
 </main><footer class="foot"><div class="wrap">© <span id="year"></span> NIGHTMARE TCYT · Enter the Darkness</div></footer><script>document.getElementById('year').textContent=new Date().getFullYear();
 const form=document.querySelector('form');form.addEventListener('submit',async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;const status=document.getElementById('status');try{const username=document.getElementById('username').value.trim(),password=document.getElementById('password').value;const r=await fetch('https://minecraftrechargebackend.onrender.com/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});const d=await r.json();if(!r.ok||d.status!=='success')throw Error(d.message||'Thao tác thất bại');localStorage.setItem("mc_token",d.token);localStorage.setItem("mc_user",d.username||username);status.textContent="Đăng nhập thành công!";location.href="/nmtcyt.github.io/profile/"}catch(err){status.textContent=err.message}finally{b.disabled=false}});
-</script><script>
-(function(){
-  const nav=document.querySelector('nav.links');
-  const token=localStorage.getItem('mc_token');
-  if(!nav||!token)return;
-  fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{headers:{Authorization:'Bearer '+token}})
-    .then(async r=>{const d=await r.json();if(!r.ok||d.status!=='success')throw Error('session');return d;})
-    .then(()=>{
-      nav.querySelectorAll('a').forEach(a=>{
-        const href=(a.getAttribute('href')||'').replace(/\/+$/,'');
-        if(/\/(?:login|register)$/.test(href))a.remove();
-      });
-      if(!nav.querySelector('[data-auth-logout]')){
-        const logout=document.createElement('a');
-        logout.href='#logout';logout.textContent='Đăng xuất';logout.dataset.authLogout='1';
-        logout.addEventListener('click',e=>{
-          e.preventDefault();localStorage.removeItem('mc_token');localStorage.removeItem('mc_user');
-          localStorage.removeItem('nmtcyt_last_credit');location.href='/nmtcyt.github.io/';
-        });
-        nav.appendChild(logout);
-      }
-    })
-    .catch(()=>{
-      localStorage.removeItem('mc_token');
-      localStorage.removeItem('mc_user');
-    });
-})();
 </script><script>(function(){const t=localStorage.getItem('mc_token');if(!t)return;fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{headers:{Authorization:'Bearer '+t}}).then(async r=>{const d=await r.json();if(r.ok&&d.status==='success')location.href='/nmtcyt.github.io/profile/';}).catch(()=>{});})();</script><script>
 (function(){
   const nav=document.querySelector('nav.links');
@@ -51,69 +24,5 @@ const form=document.querySelector('form');form.addEventListener('submit',async e
     nav.appendChild(link);
   }).catch(()=>{});
 })();
-</script><script>
-/* Shared auth navigation guard: hide auth actions immediately for a stored session. */
-(function(){
-  const token=localStorage.getItem('mc_token');
-  if(!token)return;
-  const navs=Array.from(document.querySelectorAll('nav'));
-  const isAuthLink=a=>{
-    const href=(a.getAttribute('href')||'').replace(/\/+$/,'');
-    const label=(a.textContent||'').trim().toLowerCase();
-    return /\/(login|register)$/.test(href)||label==='đăng nhập'||label==='đăng ký';
-  };
-  const hideAuth=()=>{
-    navs.forEach(nav=>nav.querySelectorAll('a').forEach(a=>{
-      if(!isAuthLink(a))return;
-      const holder=a.closest('li');
-      if(holder && holder.querySelectorAll('a').length<=2)holder.hidden=true;
-      else a.hidden=true;
-    }));
-    const legacy=document.getElementById('nav-login-btn');
-    if(legacy)legacy.hidden=true;
-  };
-  hideAuth();
-  fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{
-    headers:{Authorization:'Bearer '+token}
-  }).then(async response=>{
-    const data=await response.json().catch(()=>({}));
-    if(response.status===401||response.status===403){
-      localStorage.removeItem('mc_token');
-      localStorage.removeItem('mc_user');
-      navs.forEach(nav=>nav.querySelectorAll('[hidden]').forEach(el=>el.hidden=false));
-      const legacy=document.getElementById('nav-login-btn');
-      if(legacy)legacy.hidden=false;
-      return;
-    }
-    if(!response.ok||data.status!=='success')return;
-    const username=data.user&&data.user.username;
-    const list=document.querySelector('.nav-links');
-    if(list && !document.getElementById('nav-logout-btn')){
-      const item=document.createElement('li');item.id='nav-logout-btn';
-      const link=document.createElement('a');link.href='#logout';link.textContent='Đăng xuất';
-      link.addEventListener('click',event=>{
-        event.preventDefault();
-        ['mc_token','mc_user','nmtcyt_last_credit'].forEach(key=>localStorage.removeItem(key));
-        location.href='/nmtcyt.github.io/';
-      });
-      item.appendChild(link);list.appendChild(item);
-    }else{
-      const nav=navs.find(n=>n.classList.contains('links'));
-      if(nav&&!nav.querySelector('[data-auth-logout]')&&!Array.from(nav.querySelectorAll('a')).some(a=>a.textContent.trim()==='Đăng xuất')){
-        const link=document.createElement('a');link.href='#logout';link.textContent='Đăng xuất';link.dataset.authLogout='1';
-        link.addEventListener('click',event=>{
-          event.preventDefault();
-          ['mc_token','mc_user','nmtcyt_last_credit'].forEach(key=>localStorage.removeItem(key));
-          location.href='/nmtcyt.github.io/';
-        });
-        nav.appendChild(link);
-      }
-    }
-    const name=document.getElementById('nav-username');
-    if(name&&username)name.textContent=username;
-    const userInfo=document.getElementById('nav-user-info');
-    if(userInfo)userInfo.hidden=false;
-  }).catch(()=>{ /* Keep the session intact during temporary network failures. */ });
-})();
 </script>
-</body></html>
+<script>/* Shared signed-in navigation. */(function(){const t=localStorage.getItem('mc_token'),ns=[...document.querySelectorAll('nav')],l=document.getElementById('nav-login-btn'),u=document.getElementById('nav-user-info');if(!t)return;const auth=a=>{let p=(a.getAttribute('href')||'').split(/[?#]/)[0].replace(/\/+$/,'');try{p=new URL(p,location.href).pathname.replace(/\/+$/,'')}catch(_){}const x=(a.textContent||'').trim().toLocaleLowerCase('vi');return /(?:^|\/)(?:login|register)$/.test(p)||x==='đăng nhập'||x==='đăng ký'};const hide=()=>{ns.forEach(n=>n.querySelectorAll('a').forEach(a=>{if(auth(a)&&!a.dataset.authHidden){a.dataset.authHidden='1';a.dataset.authPrev=a.style.display||'';a.style.setProperty('display','none','important')}}));if(l)l.style.setProperty('display','none','important')};const restore=()=>{ns.forEach(n=>n.querySelectorAll('a[data-auth-hidden="1"]').forEach(a=>{a.style.display=a.dataset.authPrev||'';delete a.dataset.authHidden;delete a.dataset.authPrev}));if(l)l.style.display=''};hide();fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{headers:{Authorization:'Bearer '+t}}).then(async r=>{const d=await r.json().catch(()=>({}));if(r.status===401||r.status===403){localStorage.removeItem('mc_token');localStorage.removeItem('mc_user');restore();return}if(!r.ok||d.status!=='success'||!d.user)return;const n=document.querySelector('.nav-links,nav.links');if(n&&!document.querySelector('[data-auth-logout]')){const a=document.createElement('a');a.href='#logout';a.textContent='Đăng xuất';a.dataset.authLogout='1';a.onclick=e=>{e.preventDefault();['mc_token','mc_user','nmtcyt_last_credit'].forEach(k=>localStorage.removeItem(k));location.href='/nmtcyt.github.io/'};if(n.tagName==='UL'||n.tagName==='OL'){const li=document.createElement('li');li.append(a);n.append(li)}else n.append(a)}const name=document.getElementById('nav-username');if(name)name.textContent=d.user.username||localStorage.getItem('mc_user')||'Cá nhân';if(u)u.style.display=''}).catch(()=>{});})();</script></body></html>
