@@ -47,4 +47,20 @@
     nav.appendChild(link);
   }).catch(()=>{});
 })();
-</script></body></html>
+</script><script>
+/* Shared auth navigation guard: hide auth actions immediately for a stored session. */
+(function(){
+ const token=localStorage.getItem('mc_token');if(!token)return;
+ const navs=Array.from(document.querySelectorAll('nav'));
+ const auth=a=>{const h=(a.getAttribute('href')||'').replace(/\/+$/,'');const t=(a.textContent||'').trim().toLowerCase();return /\/(login|register)$/.test(h)||t==='đăng nhập'||t==='đăng ký';};
+ const hide=()=>{navs.forEach(n=>n.querySelectorAll('a').forEach(a=>{if(auth(a)){const li=a.closest('li');if(li&&li.querySelectorAll('a').length<=2)li.hidden=true;else a.hidden=true;}}));const x=document.getElementById('nav-login-btn');if(x)x.hidden=true;};
+ hide();
+ fetch('https://minecraftrechargebackend.onrender.com/api/auth/me',{headers:{Authorization:'Bearer '+token}})
+ .then(async r=>{const d=await r.json().catch(()=>({}));if(r.status===401||r.status===403){localStorage.removeItem('mc_token');localStorage.removeItem('mc_user');navs.forEach(n=>n.querySelectorAll('[hidden]').forEach(e=>e.hidden=false));const x=document.getElementById('nav-login-btn');if(x)x.hidden=false;return;}if(!r.ok||d.status!=='success')return;
+ const list=document.querySelector('.nav-links');if(list&&!document.getElementById('nav-logout-btn')){const li=document.createElement('li');li.id='nav-logout-btn';const a=document.createElement('a');a.href='#logout';a.textContent='Đăng xuất';a.onclick=e=>{e.preventDefault();['mc_token','mc_user','nmtcyt_last_credit'].forEach(k=>localStorage.removeItem(k));location.href='/nmtcyt.github.io/';};li.appendChild(a);list.appendChild(li);}
+ const n=document.querySelector('nav.links');if(n&&!n.querySelector('[data-auth-logout]')&&!Array.from(n.querySelectorAll('a')).some(a=>a.textContent.trim()==='Đăng xuất')){const a=document.createElement('a');a.href='#logout';a.textContent='Đăng xuất';a.dataset.authLogout='1';a.onclick=e=>{e.preventDefault();['mc_token','mc_user','nmtcyt_last_credit'].forEach(k=>localStorage.removeItem(k));location.href='/nmtcyt.github.io/';};n.appendChild(a);}
+ const u=document.getElementById('nav-user-info');if(u)u.hidden=false;const name=document.getElementById('nav-username');if(name&&d.user?.username)name.textContent=d.user.username;
+ }).catch(()=>{});
+})();
+</script>
+</body></html>
