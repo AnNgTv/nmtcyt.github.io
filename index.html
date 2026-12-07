@@ -17,8 +17,8 @@ fetch('https://api.mcsrvstat.us/3/'+encodeURIComponent(ip)).then(r=>r.json()).th
     .then(async r=>{const d=await r.json();if(!r.ok||d.status!=='success')throw Error('session');return d;})
     .then(()=>{
       nav.querySelectorAll('a').forEach(a=>{
-        const href=(a.getAttribute('href')||'').replace(/^\.\//,'').replace(/\/$/,'');
-        if(href==='login'||href==='register')a.remove();
+        const href=(a.getAttribute('href')||'').replace(/\/+$/,'');
+        if(/\/(?:login|register)$/.test(href))a.remove();
       });
       if(!nav.querySelector('[data-auth-logout]')){
         const logout=document.createElement('a');
