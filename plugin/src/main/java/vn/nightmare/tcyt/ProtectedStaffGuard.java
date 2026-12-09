@@ -165,14 +165,16 @@ public final class ProtectedStaffGuard implements Listener {
             try {
                 status = fastLoginStatus(player);
             } catch (ReflectiveOperationException ex) {
-                reject(player, "premium_verification_error",
-                    "FastLogin API could not be read; protected staff login denied.");
+                plugin.getLogger().warning("FastLogin status API unavailable for " + player.getName()
+                    + "; falling back to AuthMe password authentication instead of disconnecting.");
+                continueWithAuthMe(player);
                 return;
             }
 
             if ("MISSING".equals(status)) {
-                reject(player, "premium_auth_unavailable",
-                    "FastLogin is not installed or enabled; protected staff login denied.");
+                plugin.getLogger().warning("FastLogin is missing/disabled; protected account "
+                    + player.getName() + " will require AuthMe password authentication.");
+                continueWithAuthMe(player);
                 return;
             }
 
@@ -182,18 +184,31 @@ public final class ProtectedStaffGuard implements Listener {
                         () -> verifyProtectedAccount(player, attempt + 1), 20L);
                     return;
                 }
-                reject(player, "premium_status_unknown",
-                    "FastLogin did not return a verified Premium status in time.");
+                plugin.getLogger().warning("FastLogin status stayed UNKNOWN for " + player.getName()
+                    + "; falling back to AuthMe password authentication. No automatic kick.");
+                continueWithAuthMe(player);
+                return;
+            }
+
+            if ("CRACKED".equals(status)) {
+                reject(player, "premium_verification_failed",
+                    "Reserved staff name connected with FastLogin status=CRACKED.");
                 return;
             }
 
             if (!"PREMIUM".equals(status)) {
-                reject(player, "premium_verification_failed",
-                    "Reserved staff name connected without successful Java Premium verification (status=" + status + ").");
+                plugin.getLogger().warning("Unexpected FastLogin status '" + status + "' for "
+                    + player.getName() + "; falling back to AuthMe password authentication.");
+                continueWithAuthMe(player);
                 return;
             }
         }
 
+        continueWithAuthMe(player);
+    }
+
+    private void continueWithAuthMe(Player player) {
+        if (!player.isOnline()) return;
         if (!authMeRegistered(player.getName())) {
             reject(player, "unregistered_attempt",
                 "Reserved staff name has no existing AuthMe registration.");
