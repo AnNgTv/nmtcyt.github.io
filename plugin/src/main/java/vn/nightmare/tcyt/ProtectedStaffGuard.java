@@ -8,6 +8,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
@@ -19,14 +20,25 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-/** Reserved offline-mode staff names. AuthMe remains the only password authority. */
+/**
+ * Protects reserved staff names on offline-mode servers.
+ * FastLogin performs the actual Mojang session ownership verification;
+ * AuthMe remains the password/authentication authority for registered accounts.
+ */
 public final class ProtectedStaffGuard implements Listener {
+    private static final int MAX_STATUS_RETRIES = 15;
+
     private final JavaPlugin plugin;
     private final Set<String> protectedNames = ConcurrentHashMap.newKeySet();
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private final HttpClient http = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(5))
+        .followRedirects(HttpClient.Redirect.NEVER)
+        .build();
+
     private final String baseUrl;
     private final String pluginKey;
 
@@ -35,7 +47,9 @@ public final class ProtectedStaffGuard implements Listener {
         this.baseUrl = plugin.getConfig().getString("api-base-url", "").replaceAll("/+$", "");
         this.pluginKey = plugin.getConfig().getString("plugin-key", "");
         protectedNames.addAll(plugin.getConfig().getStringList("protected-staff.names").stream()
-            .map(s -> s.toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
+            .map(name -> name.toLowerCase(Locale.ROOT))
+            .collect(Collectors.toSet()));
+
         long interval = Math.max(30, plugin.getConfig().getLong("protected-staff.refresh-seconds", 60));
         Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::refreshProtectedNames, 40L, interval * 20L);
     }
@@ -46,12 +60,21 @@ public final class ProtectedStaffGuard implements Listener {
 
     private JsonObject request(String path, JsonObject body) throws IOException, InterruptedException {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path))
-            .timeout(Duration.ofSeconds(8)).header("X-Plugin-Key", pluginKey)
+            .timeout(Duration.ofSeconds(8))
+            .header("X-Plugin-Key", pluginKey)
             .header("Content-Type", "application/json");
-        if (body == null) builder.GET();
-        else builder.POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8));
-        HttpResponse<String> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        if (response.statusCode() < 200 || response.statusCode() >= 300) throw new IOException("HTTP " + response.statusCode());
+
+        if (body == null) {
+            builder.GET();
+        } else {
+            builder.POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8));
+        }
+
+        HttpResponse<String> response = http.send(builder.build(),
+            HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new IOException("HTTP " + response.statusCode());
+        }
         return JsonParser.parseString(response.body()).getAsJsonObject();
     }
 
@@ -59,8 +82,11 @@ public final class ProtectedStaffGuard implements Listener {
         try {
             JsonObject response = request("/internal/plugin/protected-staff", null);
             if (!response.has("names") || !response.get("names").isJsonArray()) return;
+
             Set<String> latest = ConcurrentHashMap.newKeySet();
-            response.getAsJsonArray("names").forEach(value -> latest.add(value.getAsString().toLowerCase(Locale.ROOT)));
+            response.getAsJsonArray("names").forEach(value ->
+                latest.add(value.getAsString().toLowerCase(Locale.ROOT)));
+
             protectedNames.clear();
             protectedNames.addAll(latest);
             plugin.getLogger().info("Refreshed protected staff list (" + latest.size() + " names).");
@@ -105,40 +131,110 @@ public final class ProtectedStaffGuard implements Listener {
         }
     }
 
+    /**
+     * FastLogin's Bukkit API exposes PREMIUM / CRACKED / UNKNOWN for the
+     * current online UUID. Reflection keeps FastLogin an optional compile-time
+     * dependency while still requiring it at runtime for protected staff.
+     */
+    private String fastLoginStatus(Player player) throws ReflectiveOperationException {
+        Plugin fastLogin = Bukkit.getPluginManager().getPlugin("FastLogin");
+        if (fastLogin == null || !fastLogin.isEnabled()) return "MISSING";
+
+        Object status = fastLogin.getClass()
+            .getMethod("getStatus", UUID.class)
+            .invoke(fastLogin, player.getUniqueId());
+
+        return status == null ? "UNKNOWN" : status.toString().toUpperCase(Locale.ROOT);
+    }
+
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         if (!isProtected(player.getName())) return;
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (!player.isOnline()) return;
-            if (!authMeRegistered(player.getName())) {
-                report(player, "unregistered_attempt", "Reserved staff name attempted login without an AuthMe registration.");
-                player.kickPlayer("§cTên tài khoản này được NIGHTMARE TCYT dành riêng cho QTV.\n§7Hãy liên hệ Owner để được cấp quyền đăng nhập.");
-                plugin.getLogger().warning("Blocked unregistered login attempt for protected staff name: " + player.getName());
+
+        // FastLogin documents that proxy status can arrive 1-2 seconds after join.
+        Bukkit.getScheduler().runTaskLater(plugin, () -> verifyProtectedAccount(player, 0), 40L);
+    }
+
+    private void verifyProtectedAccount(Player player, int attempt) {
+        if (!player.isOnline() || !isProtected(player.getName())) return;
+
+        boolean requirePremium = plugin.getConfig().getBoolean("protected-staff.require-premium-auth", true);
+        if (requirePremium) {
+            final String status;
+            try {
+                status = fastLoginStatus(player);
+            } catch (ReflectiveOperationException ex) {
+                reject(player, "premium_verification_error",
+                    "FastLogin API could not be read; protected staff login denied.");
                 return;
             }
-            if (!authenticated(player)) player.sendMessage("§cTài khoản QTV được bảo vệ. Hãy đăng nhập bằng mật khẩu AuthMe của riêng bạn.");
-        }, 2L);
+
+            if ("MISSING".equals(status)) {
+                reject(player, "premium_auth_unavailable",
+                    "FastLogin is not installed or enabled; protected staff login denied.");
+                return;
+            }
+
+            if ("UNKNOWN".equals(status)) {
+                if (attempt < MAX_STATUS_RETRIES) {
+                    Bukkit.getScheduler().runTaskLater(plugin,
+                        () -> verifyProtectedAccount(player, attempt + 1), 20L);
+                    return;
+                }
+                reject(player, "premium_status_unknown",
+                    "FastLogin did not return a verified Premium status in time.");
+                return;
+            }
+
+            if (!"PREMIUM".equals(status)) {
+                reject(player, "premium_verification_failed",
+                    "Reserved staff name connected without successful Java Premium verification (status=" + status + ").");
+                return;
+            }
+        }
+
+        if (!authMeRegistered(player.getName())) {
+            reject(player, "unregistered_attempt",
+                "Reserved staff name has no existing AuthMe registration.");
+            return;
+        }
+
+        if (!authenticated(player)) {
+            player.sendMessage("§cTài khoản QTV đã được bảo vệ. Hãy đăng nhập AuthMe bằng mật khẩu riêng.");
+        }
+    }
+
+    private void reject(Player player, String eventType, String details) {
+        report(player, eventType, details);
+        plugin.getLogger().warning("Denied protected staff login for " + player.getName() + ": " + eventType);
+        player.kickPlayer("§cTài khoản QTV NIGHTMARE TCYT yêu cầu xác thực Java Premium chính chủ.\n"
+            + "§7Nếu bạn là chủ tài khoản, hãy kiểm tra launcher và liên hệ Owner.");
     }
 
     @EventHandler
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
         if (!isProtected(player.getName()) || authenticated(player)) return;
+
         String raw = event.getMessage().substring(1).trim().toLowerCase(Locale.ROOT);
         String[] parts = raw.split("\\s+", 2);
         String root = parts.length == 0 ? "" : parts[0];
+
         if (root.startsWith("authme:")) root = root.substring("authme:".length());
         if (root.startsWith("minecraft:")) root = root.substring("minecraft:".length());
+
         if (Set.of("register", "reg", "unregister", "changepassword", "changepass", "cp").contains(root)) {
             event.setCancelled(true);
             report(player, "blocked_command", "Blocked pre-authentication command: " + root);
             player.sendMessage("§cTên QTV đã được dành riêng. Không thể tự đăng ký hoặc đổi mật khẩu tại đây.");
             return;
         }
+
         Set<String> allowed = plugin.getConfig().getStringList("protected-staff.allowed-auth-commands")
-            .stream().map(s -> s.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+            .stream().map(name -> name.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
         if (allowed.isEmpty()) allowed = Set.of("login", "l", "captcha", "2fa");
+
         if (!allowed.contains(root)) {
             event.setCancelled(true);
             player.sendMessage("§cHãy đăng nhập AuthMe trước khi sử dụng lệnh.");
