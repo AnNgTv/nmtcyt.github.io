@@ -1,4 +1,4 @@
-# NightmareLink 1.5.0
+# NightmareLink 1.5.1
 
 Đồng bộ dữ liệu Minecraft lên website NIGHTMARE TCYT.
 
@@ -56,14 +56,14 @@ Initial NIGHTMARE TCYT list:
 - `seoni`
 - `DuongZX`
 
-For protected names, version 1.5.0 requires **FastLogin to report `PREMIUM`** before the account is allowed to continue. FastLogin performs the Mojang session ownership check; this plugin does not inspect client files, collect Microsoft credentials, or use fixed-IP binding. A `CRACKED`, `UNKNOWN` after retry, missing FastLogin, or API error result is denied for protected names only. Ordinary Java crack names and Bedrock players using other names are not affected.
+For protected names, `PREMIUM` from FastLogin passes the Premium gate and `CRACKED` is denied. If FastLogin reports `UNKNOWN`, is unavailable, or its API cannot be read, the plugin no longer kicks the player: it requires the existing AuthMe password instead and writes a warning to the server log. This fallback prevents false disconnects but does not count as Premium verification. FastLogin performs the Mojang session ownership check; this plugin does not inspect client files, collect Microsoft credentials, or use fixed-IP binding. Ordinary Java crack names and Bedrock players using other names are not affected.
 
 ### Required server setup
 
 1. Keep the Paper server in offline mode. Do not switch the entire server to online mode.
 2. Install a compatible FastLogin Bukkit build and its required ProtocolLib dependency. FastLogin's official setup documents the Paper/Spigot offline-mode path and AuthMe 5.x integration: https://code.brunner.ninja/TuxCoding/FastLogin
 3. In FastLogin, have each QTV sign in with their own genuine Java account and complete FastLogin's `/premium` confirmation. FastLogin must recognize each protected account as `PREMIUM` before testing.
-4. Confirm `seoni` and `DuongZX` are already registered in AuthMe. FastLogin's AuthMe integration may handle premium auto-login; otherwise the QTV must complete AuthMe login.
+4. For each QTV, run FastLogin's `/premium` flow while logged in with the genuine Java account and complete its confirmation. Confirm `seoni` and `DuongZX` are already registered in AuthMe. FastLogin's AuthMe integration may handle premium auto-login; otherwise the QTV must complete AuthMe login.
 5. Keep `protected-staff.require-premium-auth: true` in `plugins/NightmareLink/config.yml`.
 6. Ensure the unauthenticated/default LuckPerms group has no staff permissions. Never grant OP from a username alone.
 7. Restart the server and test with a separate non-premium account using a reserved QTV name. Then test each QTV account from a different network/device. Do not use the QTV accounts' passwords in this repository or Discord.
