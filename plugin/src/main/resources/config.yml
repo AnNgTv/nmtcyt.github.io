@@ -9,9 +9,10 @@ command-poll-seconds: 20
 admin-key: ""
 
 # Protected staff usernames for offline-mode servers.
-# These names must already be registered in AuthMe by the Owner before deployment.
-# Never put AuthMe passwords in this file.
+# These names must be registered in AuthMe AND marked Premium by FastLogin.
+# Do not put AuthMe passwords in this file.
 protected-staff:
+  require-premium-auth: true
   refresh-seconds: 60
   names:
     - "seoni"
