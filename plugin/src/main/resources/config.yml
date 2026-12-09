@@ -12,6 +12,7 @@ admin-key: ""
 # These names must already be registered in AuthMe by the Owner before deployment.
 # Never put AuthMe passwords in this file.
 protected-staff:
+  refresh-seconds: 60
   names:
     - "seoni"
     - "DuongZX"
