@@ -1,4 +1,4 @@
-# NightmareLink 1.1.0
+# NightmareLink 1.5.0
 
 Đồng bộ dữ liệu Minecraft lên website NIGHTMARE TCYT.
 
@@ -48,29 +48,26 @@ Cấu hình `ADMIN_SHARED_KEY` trên Render bằng một chuỗi ngẫu nhiên r
 Trạng thái `processing` không được tự động chạy lại sau khi server/backend gặp sự cố giữa lúc cộng và lúc xác nhận. Quản trị viên cần kiểm tra số dư trong game trước khi xử lý thủ công để tránh cộng trùng.
 
 
-## Protected Staff Names (offline-mode temporary protection)
+## Protected Staff Names and Java Premium Verification
 
-The plugin now includes `ProtectedStaffGuard` for the reserved usernames configured under
-`protected-staff.names` in `plugins/NightmareLink/config.yml`.
+`ProtectedStaffGuard` protects the reserved usernames configured under `protected-staff.names`.
 
 Initial NIGHTMARE TCYT list:
 - `seoni`
 - `DuongZX`
 
-Behavior:
-- A reserved name is rejected if it has not already been registered in AuthMe.
-- Self-registration and password-change command aliases are blocked for reserved names.
-- Before AuthMe authentication, only the configured authentication commands are allowed.
-- AuthMe remains the only password store. This plugin never reads or stores passwords.
-- Ordinary usernames are not affected.
+For protected names, version 1.5.0 requires **FastLogin to report `PREMIUM`** before the account is allowed to continue. FastLogin performs the Mojang session ownership check; this plugin does not inspect client files, collect Microsoft credentials, or use fixed-IP binding. A `CRACKED`, `UNKNOWN` after retry, missing FastLogin, or API error result is denied for protected names only. Ordinary Java crack names and Bedrock players using other names are not affected.
 
-**Required setup before enabling this feature:**
-1. Back up the server and AuthMe database.
-2. Confirm both staff accounts already exist in AuthMe. If not, the Owner must create them using the AuthMe-supported administrative method before enabling the reserved-name list.
-3. Set unique, strong AuthMe passwords privately. Never send passwords to this repository, website, Discord, or ChatGPT.
-4. Ensure LuckPerms' unauthenticated/default group has no staff permissions. Do not grant OP based only on a username. Use AuthMe's supported permission integration/configuration so staff permissions are unavailable until successful authentication.
-5. Install the rebuilt plugin and test with a separate account before relying on it.
+### Required server setup
 
-**Security boundary:** This is a temporary password gate for an offline-mode Java/Bedrock-compatible server. It does not prove Microsoft/Minecraft Premium ownership, and offline-mode usernames/UUIDs are not cryptographic identity. A person who obtains a protected account's AuthMe password may still authenticate as that name. A future online-mode/proxy authentication design is required for Premium ownership verification.
+1. Keep the Paper server in offline mode. Do not switch the entire server to online mode.
+2. Install a compatible FastLogin Bukkit build and its required ProtocolLib dependency. FastLogin's official setup documents the Paper/Spigot offline-mode path and AuthMe 5.x integration: https://code.brunner.ninja/TuxCoding/FastLogin
+3. In FastLogin, have each QTV sign in with their own genuine Java account and complete FastLogin's `/premium` confirmation. FastLogin must recognize each protected account as `PREMIUM` before testing.
+4. Confirm `seoni` and `DuongZX` are already registered in AuthMe. FastLogin's AuthMe integration may handle premium auto-login; otherwise the QTV must complete AuthMe login.
+5. Keep `protected-staff.require-premium-auth: true` in `plugins/NightmareLink/config.yml`.
+6. Ensure the unauthenticated/default LuckPerms group has no staff permissions. Never grant OP from a username alone.
+7. Restart the server and test with a separate non-premium account using a reserved QTV name. Then test each QTV account from a different network/device. Do not use the QTV accounts' passwords in this repository or Discord.
 
-This initial commit covers the Minecraft plugin guard and its default staff list only. Backend Owner management, website controls, Discord alerts, and a verified release build have not yet been implemented.
+Security alerts are queued through the existing backend and delivered by the Discord bot to `Security` and `Qtv-staff`, without role mentions. No IP address is bound to a QTV account, so changing networks/devices is supported.
+
+**Security boundary:** This protects the reserved Java names using FastLogin's session verification. It does not provide a universal client scan and does not prove account ownership through screenshots or a typed password. Keep the backend/plugin shared key private. Install and test FastLogin before relying on the protected staff gate.
