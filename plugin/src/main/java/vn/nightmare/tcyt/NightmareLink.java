@@ -46,6 +46,7 @@ public final class NightmareLink extends JavaPlugin implements Listener {
         http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
             .followRedirects(HttpClient.Redirect.NEVER).build();
         Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getPluginManager().registerEvents(new ProtectedStaffGuard(this), this);
         int syncSeconds = Math.max(30, getConfig().getInt("sync-seconds", 60));
         Bukkit.getScheduler().runTaskTimer(this, this::syncOnlinePlayers, 60L, syncSeconds * 20L);
         int pollSeconds = Math.max(15, getConfig().getInt("command-poll-seconds", 20));
