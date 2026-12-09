@@ -7,3 +7,16 @@ command-poll-seconds: 20
 
 # Admin key must match ADMIN_SHARED_KEY on the backend. Keep this secret.
 admin-key: ""
+
+# Protected staff usernames for offline-mode servers.
+# These names must already be registered in AuthMe by the Owner before deployment.
+# Never put AuthMe passwords in this file.
+protected-staff:
+  names:
+    - "seoni"
+    - "DuongZX"
+  allowed-auth-commands:
+    - "login"
+    - "l"
+    - "captcha"
+    - "2fa"
