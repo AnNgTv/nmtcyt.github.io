@@ -1,0 +1,37 @@
+name: Build NightmareLink plugin
+
+on:
+  push:
+    paths:
+      - "plugin/**"
+      - ".github/workflows/build-nightmarelink.yml"
+  pull_request:
+    paths:
+      - "plugin/**"
+      - ".github/workflows/build-nightmarelink.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build plugin
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightmareLink-1.4.0
+          path: plugin/target/NightmareLink-1.4.0.jar
+          if-no-files-found: error
