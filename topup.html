@@ -170,7 +170,7 @@
                 }
             } catch (error) {
                 console.error('Error:', error);
-                alert('Không thể kết nối đến máy chủ nạp tiền. Vui lòng thử lại sau!');
+                alert(error.message || 'Không thể kết nối đến máy chủ nạp tiền. Vui lòng thử lại sau!');
             } finally {
                 btn.innerText = 'Gửi Thẻ Ngay';
                 btn.disabled = false;
