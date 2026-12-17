@@ -27,7 +27,24 @@ function showTab(tab){
  if(tab==='connection')loadStatus();
 }
 function appendConsole(text){const box=$('consoleOutput');box.textContent+='\\n> '+text;box.scrollTop=box.scrollHeight}
-async function loadStatus(){try{const d=await api('/api/admin/server/status');$('status').textContent='Owner đã xác minh · '+(d.consoleConfigured?'RCON đã cấu hình':'RCON chưa cấu hình')+' · '+(d.fileConfigured?(d.protocol.toUpperCase()+' đã cấu hình'):'SFTP/FTP chưa cấu hình');$('connectionInfo').textContent='Console RCON: '+(d.consoleConfigured?'Sẵn sàng':'Chưa có cấu hình')+'\\nFile access: '+(d.fileConfigured?d.protocol.toUpperCase()+' · sẵn sàng kết nối':'Chưa cấu hình')+'\\n'+(d.note||'');}catch(e){$('connectionInfo').textContent=e.message;$('status').textContent='Không kiểm tra được trạng thái.'}}
+function explainFileError(code){
+ const messages={FILE_ACCESS_NOT_CONFIGURED:'Chưa cấu hình SFTP/FTP trong Render Environment.',FILE_CONNECTION_REFUSED:'Máy chủ từ chối kết nối. Kiểm tra host và port.',FILE_HOST_NOT_FOUND:'Không tìm thấy host. Kiểm tra địa chỉ máy chủ.',FILE_CONNECTION_TIMEOUT:'Hết thời gian kết nối. Kiểm tra mạng, port hoặc firewall.',FILE_PERMISSION_DENIED:'Đã kết nối nhưng tài khoản không có quyền đọc/ghi thư mục.',FILE_AUTH_FAILED:'Máy chủ từ chối xác thực. Kiểm tra username và thông tin xác thực.',FILE_NOT_FOUND:'Không tìm thấy đường dẫn hoặc tệp.',PATH_OUTSIDE_ROOT:'Đường dẫn nằm ngoài thư mục gốc được cấp.',REMOTE_FILE_OPERATION_FAILED:'Thao tác từ xa thất bại. Cần xem log backend để xác định nguyên nhân.'};
+ return messages[code]||code||'Lỗi không xác định.';
+}
+async function loadStatus(){
+ try{
+  const d=await api('/api/admin/server/status');
+  $('status').textContent='Owner đã xác minh · '+(d.consoleConfigured?'RCON đã cấu hình':'RCON chưa cấu hình')+' · '+(d.fileConfigured?(d.protocol.toUpperCase()+' đã cấu hình'):'SFTP/FTP chưa cấu hình');
+  $('connectionInfo').textContent='Console RCON: '+(d.consoleConfigured?'Đã có cấu hình':'Thiếu RCON_HOST / RCON_PORT / RCON_PASSWORD')+'\\nFile access: '+(d.fileConfigured?d.protocol.toUpperCase()+' đã có cấu hình':'Chưa thể kết nối')+'\\n'+(d.fileConfigMissing?.length?'Biến còn thiếu: '+d.fileConfigMissing.join(', ')+'\\n':'')+(d.note||'');
+  $('testConnection').disabled=!d.fileConfigured;
+  $('connectionNotice').textContent=d.fileConfigured?'Có thể chạy kiểm tra kết nối.':'Cần bổ sung biến còn thiếu trong Render trước khi kiểm tra.';
+ }catch(e){$('connectionInfo').textContent=e.message;$('status').textContent='Không kiểm tra được trạng thái.'}
+}
+$('testConnection').onclick=async()=>{
+ $('connectionNotice').textContent='Đang thử kết nối và đọc thư mục gốc...';
+ try{const d=await api('/api/admin/server/connection-test');$('connectionNotice').textContent=d.message+' Giao thức: '+d.protocol+' · '+d.items+' mục ở thư mục gốc.';}
+ catch(e){$('connectionNotice').textContent=explainFileError(e.message);}
+};
 $('commandMode').addEventListener('change',()=>{$('commandTarget').classList.toggle('hidden',$('commandMode').value!=='private');$('command').placeholder=$('commandMode').value==='raw'?'Nhập lệnh Minecraft...':'Nhập nội dung tin nhắn...'});
 document.querySelectorAll('.quick').forEach(b=>b.onclick=()=>{$('commandMode').value='raw';$('commandTarget').classList.add('hidden');$('command').value=b.dataset.command;$('command').focus()});
 $('commandForm').addEventListener('submit',async e=>{
