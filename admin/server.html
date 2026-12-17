@@ -17,7 +17,7 @@
 </section></main>
 <script>
 const API='https://minecraftrechargebackend.onrender.com',token=localStorage.getItem('mc_token'),headers={Authorization:'Bearer '+token};const $=id=>document.getElementById(id);let currentTab='console',currentPath='',editingPath='';
-async function api(path,options={}){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);let r;try{r=await fetch(API+path,{...options,signal:controller.signal,headers:{...headers,...(options.headers||{})}})}catch(err){throw Error(err.name==='AbortError'?'Backend phản hồi quá thời gian (15 giây).':'Không kết nối được backend. Kiểm tra mạng hoặc trạng thái dịch vụ.')}finally{clearTimeout(timer)}const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(d.message||'Lỗi máy chủ ('+r.status+')');e.status=r.status;throw e}return d}
+async function api(path,options={}){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);let r;try{r=await fetch(API+path,{...options,signal:controller.signal,headers:{...headers,...(options.headers||{})}})}catch(err){throw Error(err.name==='AbortError'?'Backend phản hồi quá thời gian (15 giây).':'Không kết nối được backend. Kiểm tra mạng hoặc trạng thái dịch vụ.')}finally{clearTimeout(timer)}const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(explainFileError(d.message||'Lỗi máy chủ ('+r.status+')'));e.status=r.status;throw e}return d}
 function showTab(tab){
  if(!['console','files','connection'].includes(tab))return;
  currentTab=tab;
