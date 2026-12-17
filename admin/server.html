@@ -35,7 +35,7 @@ $('downloadFile').onclick=()=>{const blob=new Blob([$('fileContent').value],{typ
 $('closeEditor').onclick=()=>{$('editor').classList.add('hidden');editingPath=''}
 $('upDir').onclick=()=>{currentPath=parentPath(currentPath);loadFiles()};$('refreshFiles').onclick=loadFiles;$('goPath').onclick=()=>{currentPath=$('pathInput').value.trim().replace(/^\\/+|\\/+$/g,'');loadFiles()};$('pathInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('goPath').click()});$('newFolder').onclick=async()=>{const name=prompt('Tên thư mục mới:');if(!name)return;try{await api('/api/admin/server/folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:joinPath(currentPath,name)})});loadFiles()}catch(e){$('fileNotice').textContent=e.message}}
 document.querySelectorAll('.tab[data-tab]').forEach(b=>{b.type='button';b.addEventListener('click',e=>{e.preventDefault();showTab(b.dataset.tab)})});
-document.addEventListener('click',e=>{const b=e.target.closest('.tab[data-tab]');if(b){e.preventDefault();showTab(b.dataset.tab)}});$('logout').onclick=e=>{e.preventDefault();localStorage.removeItem('mc_token');localStorage.removeItem('mc_user');location.href='/nmtcyt.github.io/login/'};
+$('logout').onclick=e=>{e.preventDefault();localStorage.removeItem('mc_token');localStorage.removeItem('mc_user');location.href='/nmtcyt.github.io/login/'};
 async function init(){
  const status=$('status');
  if(!token){location.replace('/nmtcyt.github.io/login/');return}
