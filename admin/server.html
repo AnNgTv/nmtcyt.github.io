@@ -12,8 +12,15 @@
 </section></main>
 <script>
 const API='https://minecraftrechargebackend.onrender.com',token=localStorage.getItem('mc_token'),headers={Authorization:'Bearer '+token};const $=id=>document.getElementById(id);let currentTab='console',currentPath='',editingPath='';
-async function api(path,options={}){const r=await fetch(API+path,{...options,headers:{...headers,...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(d.message||'Lỗi máy chủ ('+r.status+')');e.status=r.status;throw e}return d}
-function showTab(tab){currentTab=tab;for(const x of ['console','files','connection'])$(x+'View').classList.toggle('hidden',x!==tab);document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.tab===tab;b.setAttribute('aria-selected',String(on));b.classList.toggle('alt',!on)});if(tab==='files')loadFiles();if(tab==='connection')loadStatus()}
+async function api(path,options={}){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);let r;try{r=await fetch(API+path,{...options,signal:controller.signal,headers:{...headers,...(options.headers||{})}})}catch(err){throw Error(err.name==='AbortError'?'Backend phản hồi quá thời gian (15 giây).':'Không kết nối được backend. Kiểm tra mạng hoặc trạng thái dịch vụ.')}finally{clearTimeout(timer)}const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(d.message||'Lỗi máy chủ ('+r.status+')');e.status=r.status;throw e}return d}
+function showTab(tab){
+ if(!['console','files','connection'].includes(tab))return;
+ currentTab=tab;
+ for(const x of ['console','files','connection']){const view=$(x+'View');if(view)view.classList.toggle('hidden',x!==tab)}
+ document.querySelectorAll('.tab[data-tab]').forEach(b=>{const on=b.dataset.tab===tab;b.setAttribute('aria-selected',String(on));b.classList.toggle('alt',!on)});
+ if(tab==='files')loadFiles();
+ if(tab==='connection')loadStatus();
+}
 function appendConsole(text){const box=$('consoleOutput');box.textContent+='\\n> '+text;box.scrollTop=box.scrollHeight}
 async function loadStatus(){try{const d=await api('/api/admin/server/status');$('status').textContent='Owner đã xác minh · '+(d.consoleConfigured?'RCON đã cấu hình':'RCON chưa cấu hình')+' · '+(d.fileConfigured?(d.protocol.toUpperCase()+' đã cấu hình'):'SFTP/FTP chưa cấu hình');$('connectionInfo').textContent='Console RCON: '+(d.consoleConfigured?'Sẵn sàng':'Chưa có cấu hình')+'\\nFile access: '+(d.fileConfigured?d.protocol.toUpperCase()+' · sẵn sàng kết nối':'Chưa cấu hình')+'\\n'+(d.note||'');}catch(e){$('connectionInfo').textContent=e.message;$('status').textContent='Không kiểm tra được trạng thái.'}}
 $('commandForm').addEventListener('submit',async e=>{e.preventDefault();const command=$('command').value.trim();if(!command)return;$('consoleNotice').textContent='Đang gửi...';try{const d=await api('/api/admin/server/console',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command})});appendConsole(command);appendConsole(d.output||'(Không có phản hồi)');$('command').value='';$('consoleNotice').textContent='Đã gửi lệnh.'}catch(err){$('consoleNotice').textContent=err.message}});
@@ -27,7 +34,21 @@ $('saveFile').onclick=async()=>{if(!editingPath)return;if(!confirm('Lưu thay đ
 $('downloadFile').onclick=()=>{const blob=new Blob([$('fileContent').value],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=editingPath.split('/').pop()||'server-config.txt';a.click();URL.revokeObjectURL(url)}
 $('closeEditor').onclick=()=>{$('editor').classList.add('hidden');editingPath=''}
 $('upDir').onclick=()=>{currentPath=parentPath(currentPath);loadFiles()};$('refreshFiles').onclick=loadFiles;$('goPath').onclick=()=>{currentPath=$('pathInput').value.trim().replace(/^\\/+|\\/+$/g,'');loadFiles()};$('pathInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('goPath').click()});$('newFolder').onclick=async()=>{const name=prompt('Tên thư mục mới:');if(!name)return;try{await api('/api/admin/server/folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:joinPath(currentPath,name)})});loadFiles()}catch(e){$('fileNotice').textContent=e.message}}
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));$('logout').onclick=e=>{e.preventDefault();localStorage.removeItem('mc_token');localStorage.removeItem('mc_user');location.href='/nmtcyt.github.io/login/'};
-async function init(){if(!token){location.replace('/nmtcyt.github.io/login/');return}try{const d=await api('/api/admin/access');if(d.owner!==true){location.replace('/nmtcyt.github.io/');return}await loadStatus();showTab('console')}catch(e){$('status').textContent=e.status===401||e.status===403?'Không có quyền Owner.':'Không kết nối được backend: '+e.message}}
+document.querySelectorAll('.tab[data-tab]').forEach(b=>{b.type='button';b.addEventListener('click',e=>{e.preventDefault();showTab(b.dataset.tab)})});
+document.addEventListener('click',e=>{const b=e.target.closest('.tab[data-tab]');if(b){e.preventDefault();showTab(b.dataset.tab)}});$('logout').onclick=e=>{e.preventDefault();localStorage.removeItem('mc_token');localStorage.removeItem('mc_user');location.href='/nmtcyt.github.io/login/'};
+async function init(){
+ const status=$('status');
+ if(!token){location.replace('/nmtcyt.github.io/login/');return}
+ status.textContent='Đang xác minh quyền Owner...';
+ try{
+  const d=await api('/api/admin/access');
+  if(d.owner!==true){status.textContent='Tài khoản này không có quyền Owner.';return}
+  status.textContent='Đã xác minh Owner. Đang tải trạng thái dịch vụ...';
+  showTab('console');
+  loadStatus();
+ }catch(e){
+  status.textContent=e.status===401||e.status===403?'Phiên đăng nhập không hợp lệ hoặc không có quyền Owner.':'Không kết nối được backend: '+e.message;
+ }
+}
 init();
 </script></body></html>
