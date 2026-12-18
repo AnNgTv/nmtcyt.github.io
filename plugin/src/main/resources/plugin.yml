@@ -1,9 +1,9 @@
 name: NightmareLink
-version: 1.5.1
+version: 1.6.0
 main: vn.nightmare.tcyt.NightmareLink
 api-version: '1.20'
 depend: [AuthMe, PlayerPoints, LuckPerms, Vault]
-softdepend: [EssentialsX, FastLogin]
+softdepend: [EssentialsX]
 commands:
   nmtcyt:
     description: Sync LuckPerms, PlayerPoints and Vault data with NIGHTMARE TCYT website
