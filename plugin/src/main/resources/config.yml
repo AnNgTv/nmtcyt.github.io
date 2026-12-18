@@ -1,18 +1,16 @@
 api-base-url: "https://minecraftrechargebackend.onrender.com"
 plugin-key: "REPLACE_WITH_THE_SAME_RANDOM_SECRET_CONFIGURED_ON_RENDER"
 sync-seconds: 60
-
-# Poll website credit requests (minimum 15 seconds).
 command-poll-seconds: 20
-
-# Admin key must match ADMIN_SHARED_KEY on the backend. Keep this secret.
 admin-key: ""
 
-# Protected staff usernames for offline-mode servers.
-# These names must be registered in AuthMe AND marked Premium by FastLogin.
-# Do not put AuthMe passwords in this file.
+# Local SQLite audit database, embedded in this plugin. No MySQL service needed.
+database:
+  audit-file: "database/nightmarelink-audit.db"
+
+# AuthMe Reloaded is the only authentication and Premium Bypass authority.
+# Register these names in AuthMe before relying on the protected-name guard.
 protected-staff:
-  require-premium-auth: true
   refresh-seconds: 60
   names:
     - "seoni"
