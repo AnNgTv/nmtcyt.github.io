@@ -306,8 +306,8 @@
     <div class="container">
       <div class="section-title"><span class="eyebrow">SERVER STATUS</span><h2>Thông tin <span class="gradient">máy chủ</span></h2><p>Dữ liệu trực tuyến được kiểm tra định kỳ. Thông tin chưa cấu hình sẽ được hiển thị rõ ràng.</p></div>
       <div class="grid two">
-        <article class="card"><h3>☕ Java Edition</h3><p>Địa chỉ kết nối</p><div class="ip-row"><code id="javaAddress">nmtcyt.funserver.top</code><button class="copy-btn" type="button" data-copy="javaAddress">Sao chép</button></div><p class="form-note">Phiên bản hỗ trợ: <strong id="javaVersions">Đang cập nhật</strong></p></article>
-        <article class="card"><h3>📱 Bedrock Edition</h3><p>Địa chỉ kết nối</p><div class="ip-row"><code id="bedrockAddress">nmtcyt.funserver.top</code><button class="copy-btn" type="button" data-copy="bedrockAddress">Sao chép</button></div><p class="form-note">Cổng Bedrock: <strong id="bedrockPort">Chưa xác nhận</strong></p></article>
+        <article class="card"><h3>☕ Java Edition</h3><p>Địa chỉ kết nối</p><div class="ip-row"><code id="javaAddress">snow.pikamc.vn:25013</code><button class="copy-btn" type="button" data-copy="javaAddress">Sao chép</button></div><p class="form-note">Phiên bản hỗ trợ: <strong id="javaVersions">Đang cập nhật</strong></p></article>
+        <article class="card"><h3>📱 Bedrock Edition</h3><p>Địa chỉ kết nối</p><div class="ip-row"><code id="bedrockAddress">snow.pikamc.vn:25013</code><button class="copy-btn" type="button" data-copy="bedrockAddress">Sao chép</button></div><p class="form-note">Cổng Bedrock: <strong id="bedrockPort">Chưa xác nhận</strong></p></article>
       </div>
       <div class="grid two" style="margin-top:16px">
         <article class="card"><h3>📈 Hoạt động người chơi</h3><p id="activityNotice">Biểu đồ sẽ hiển thị khi backend cung cấp dữ liệu lịch sử người chơi.</p><div class="empty-chart" id="activityChart">Chưa có dữ liệu thống kê</div></article>
@@ -624,7 +624,7 @@
    * Không đặt API secret, token hoặc mật khẩu trong JavaScript phía trình duyệt.
    */
   const CONFIG = {
-    serverIp: "nmtcyt.funserver.top",
+    serverIp: "snow.pikamc.vn:25013",
 
     // Điền sau khi xác minh thông tin tài khoản nhận tiền.
     bankName: "MB/MOMO/ZaloPay",
@@ -873,7 +873,7 @@ $("registerForm").addEventListener("submit", async event => {
   const token = () => localStorage.getItem("mc_token") || "";
   const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
   async function fetchServerStatus() {
-    const host = String(CONFIG.serverIp || "nmtcyt.funserver.top");
+    const host = String(CONFIG.serverIp || "snow.pikamc.vn:25013");
     try {
       const res = await fetch(`https://api.mcsrvstat.us/3/${encodeURIComponent(host)}`, {cache:"no-store"});
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
