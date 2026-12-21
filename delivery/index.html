@@ -27,7 +27,7 @@
 <label class="field">Phí cơ bản (xu)<input id="baseFee" type="number" min="1" max="100000000"></label>
 <label class="field">Tip tối đa (xu)<input id="maxTip" type="number" min="0" max="1000000"></label>
 <label class="field">Tiền công shipper (xu)<input id="shipperReward" type="number" min="0" max="100000000"></label>
-<div class="row"><button class="btn" id="saveSettings">Lưu cấu hình</button><button class="btn alt" id="loadOwnerOrders">Xem toàn bộ đơn</button></div><div id="ownerOrders"></div>
+<div class="row"><button class="btn" id="saveSettings">Lưu cấu hình</button><button class="btn alt" id="loadOwnerOrders">Xem toàn bộ đơn</button><button class="btn alt" id="loadShippers">Đơn đăng ký Shipper</button></div><div id="ownerOrders"></div><div id="shipperApplications"></div>
 </article>
 </section>
 <section class="panel" style="margin-top:16px"><h2>🧾 Cách tạo đơn</h2><p>Vật phẩm phải được ký gửi trong game thông qua plugin NightmareDelivery trước khi đơn được tạo. Website không tự nhận vật phẩm do người chơi khai báo, nhằm ngăn giả mạo hoặc nhân đôi item.</p><p class="muted">Lệnh dự kiến: <code>/giaohang</code> · Shipper: <code>/shipper</code>. Trạng thái đơn sẽ đồng bộ từ backend sau khi plugin được cài trên server.</p></section>
@@ -49,6 +49,25 @@ async function loadAvailable(){try{const d=await api('/api/delivery/available');
 async function loadOwner(){try{const d=await api('/api/admin/delivery/settings');$('ownerPanel').classList.remove('hidden');const s=d.settings;for(const [id,v] of Object.entries({enabled:s.enabled?1:0,defaultMode:s.defaultMode,directEnabled:s.directEnabled?1:0,automaticEnabled:s.automaticEnabled?1:0,baseFee:s.baseFee,maxTip:s.maxTip,shipperReward:s.shipperReward}))$(id).value=String(v)}catch(e){}}
 $('reloadMine').onclick=()=>loadMine().catch(e=>message(e.message));$('reloadAvailable').onclick=()=>loadAvailable();$('saveSettings').onclick=async()=>{try{const body={enabled:$('enabled').value==='1',defaultMode:$('defaultMode').value,directEnabled:$('directEnabled').value==='1',automaticEnabled:$('automaticEnabled').value==='1',baseFee:Number($('baseFee').value),maxTip:Number($('maxTip').value),shipperReward:Number($('shipperReward').value)};await api('/api/admin/delivery/settings',{method:'PATCH',body:JSON.stringify(body)});message('Đã lưu cấu hình Nightmare Delivery.');await loadConfig()}catch(e){message(e.message)}};
 $('loadOwnerOrders').onclick=async()=>{try{const d=await api('/api/admin/delivery/orders');renderOrders('ownerOrders',d.orders)}catch(e){message(e.message)}};
+$('loadShippers').onclick=async()=>{
+ try{
+  const d=await api('/api/admin/delivery/shippers');
+  const box=$('shipperApplications');box.replaceChildren();
+  if(!d.applications?.length){box.textContent='Chưa có đơn đăng ký Shipper.';return}
+  for(const a of d.applications){
+   const card=document.createElement('div');card.className='order';
+   const title=document.createElement('strong');title.textContent=a.username+' · '+a.status;
+   const reason=document.createElement('small');reason.textContent='Lý do: '+a.reason+' · Ngày gửi: '+(a.created_at||'');
+   card.append(title,reason);
+   for(const [action,label] of [['approve','Duyệt'],['reject','Từ chối'],['revoke','Thu hồi']]){
+    const btn=document.createElement('button');btn.className='btn alt';btn.textContent=label;btn.disabled=(action==='approve'&&a.status==='approved')||(action==='revoke'&&a.status==='revoked')||(action==='reject'&&a.status==='rejected');
+    btn.onclick=async()=>{btn.disabled=true;try{const result=await api('/api/admin/delivery/shippers/'+encodeURIComponent(a.username),{method:'PATCH',body:JSON.stringify({action})});message(result.message+(result.permissionSynced?' · LuckPerms đã đồng bộ.':' · Plugin sẽ tự đồng bộ quyền Shipper.'));await $('loadShippers').onclick()}catch(e){message(e.message);btn.disabled=false}};
+    card.append(btn);
+   }
+   box.append(card);
+  }
+ }catch(e){message(e.message)}
+};
 (async()=>{if(!token){message('Bạn cần đăng nhập website để sử dụng Nightmare Delivery.');return}try{await loadConfig();await loadMine();await loadAvailable();await loadOwner();message('Đã kết nối Nightmare Delivery.')}catch(e){message(e.message)}})();
 </script>
 </body></html>
