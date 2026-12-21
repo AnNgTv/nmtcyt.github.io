@@ -30,6 +30,7 @@
 <div class="row"><button class="btn" id="saveSettings">Lưu cấu hình</button><button class="btn alt" id="loadOwnerOrders">Xem toàn bộ đơn</button><button class="btn alt" id="loadShippers">Đơn đăng ký Shipper</button></div><div id="ownerOrders"></div><div id="shipperApplications"></div>
 </article>
 </section>
+<section class="panel" style="margin-top:16px"><h2>🏪 Cửa hàng đặc biệt</h2><p class="muted">Sản phẩm do Owner ký gửi trong game. Mua hàng sẽ tạo đơn giao tự động và trừ xu khi Shipper giao thành công.</p><div id="storeProducts"></div><button class="btn alt" id="reloadStore">Tải cửa hàng</button></section>
 <section class="panel" style="margin-top:16px"><h2>🧾 Cách tạo đơn</h2><p>Vật phẩm phải được ký gửi trong game thông qua plugin NightmareDelivery trước khi đơn được tạo. Website không tự nhận vật phẩm do người chơi khai báo, nhằm ngăn giả mạo hoặc nhân đôi item.</p><p class="muted">Lệnh dự kiến: <code>/giaohang</code> · Shipper: <code>/shipper</code>. Trạng thái đơn sẽ đồng bộ từ backend sau khi plugin được cài trên server.</p></section>
 </main>
 <footer class="wrap footer">© NIGHTMARE TCYT · Nightmare Delivery</footer>
@@ -46,8 +47,23 @@ function renderOrders(target,orders,shipper=false){const box=$(target);box.repla
 async function loadConfig(){const d=await api('/api/delivery/config');deliveryMaxTip=Number(d.maxTip||0);$('feePill').textContent='Phí cơ bản: '+money(d.baseFee);$('tipPill').textContent='Tip tối đa: '+money(d.maxTip);$('modePill').textContent='Mặc định: '+(d.defaultMode==='direct'?'Trực tiếp':'Tự động')}
 async function loadMine(){const d=await api('/api/delivery/orders');renderOrders('myOrders',d.orders)}
 async function loadAvailable(){try{const d=await api('/api/delivery/available');renderOrders('availableOrders',d.orders,true)}catch(e){$('availableOrders').textContent=e.message}}
+async function loadStore(){
+ const box=$('storeProducts');box.replaceChildren();
+ try{
+  const d=await api('/api/store/products');
+  if(!d.products?.length){box.textContent='Cửa hàng hiện chưa có sản phẩm.';return}
+  for(const p of d.products){
+   const card=document.createElement('div');card.className='order';
+   const title=document.createElement('strong');title.textContent=p.name;
+   const detail=document.createElement('small');detail.textContent=(p.description||p.item_summary||'Vật phẩm Minecraft')+' · Giá: '+money(p.price)+' · Còn: '+p.stock;
+   const buy=document.createElement('button');buy.className='btn';buy.textContent='Mua và tạo đơn giao';
+   buy.onclick=async()=>{buy.disabled=true;try{const result=await api('/api/store/products/'+encodeURIComponent(p.id)+'/order',{method:'POST',body:'{}'});message('Đã tạo đơn mua hàng #'+result.order.id+'. Tổng thanh toán: '+money(result.order.total));await Promise.all([loadMine(),loadStore()])}catch(e){message(e.message);buy.disabled=false}};
+   card.append(title,detail,buy);box.append(card);
+  }
+ }catch(e){box.textContent=e.message}
+}
 async function loadOwner(){try{const d=await api('/api/admin/delivery/settings');$('ownerPanel').classList.remove('hidden');const s=d.settings;for(const [id,v] of Object.entries({enabled:s.enabled?1:0,defaultMode:s.defaultMode,directEnabled:s.directEnabled?1:0,automaticEnabled:s.automaticEnabled?1:0,baseFee:s.baseFee,maxTip:s.maxTip,shipperReward:s.shipperReward}))$(id).value=String(v)}catch(e){}}
-$('reloadMine').onclick=()=>loadMine().catch(e=>message(e.message));$('reloadAvailable').onclick=()=>loadAvailable();$('saveSettings').onclick=async()=>{try{const body={enabled:$('enabled').value==='1',defaultMode:$('defaultMode').value,directEnabled:$('directEnabled').value==='1',automaticEnabled:$('automaticEnabled').value==='1',baseFee:Number($('baseFee').value),maxTip:Number($('maxTip').value),shipperReward:Number($('shipperReward').value)};await api('/api/admin/delivery/settings',{method:'PATCH',body:JSON.stringify(body)});message('Đã lưu cấu hình Nightmare Delivery.');await loadConfig()}catch(e){message(e.message)}};
+$('reloadMine').onclick=()=>loadMine().catch(e=>message(e.message));$('reloadAvailable').onclick=()=>loadAvailable();$('reloadStore').onclick=()=>loadStore();$('saveSettings').onclick=async()=>{try{const body={enabled:$('enabled').value==='1',defaultMode:$('defaultMode').value,directEnabled:$('directEnabled').value==='1',automaticEnabled:$('automaticEnabled').value==='1',baseFee:Number($('baseFee').value),maxTip:Number($('maxTip').value),shipperReward:Number($('shipperReward').value)};await api('/api/admin/delivery/settings',{method:'PATCH',body:JSON.stringify(body)});message('Đã lưu cấu hình Nightmare Delivery.');await loadConfig()}catch(e){message(e.message)}};
 $('loadOwnerOrders').onclick=async()=>{try{const d=await api('/api/admin/delivery/orders');renderOrders('ownerOrders',d.orders)}catch(e){message(e.message)}};
 $('loadShippers').onclick=async()=>{
  try{
@@ -68,6 +84,6 @@ $('loadShippers').onclick=async()=>{
   }
  }catch(e){message(e.message)}
 };
-(async()=>{if(!token){message('Bạn cần đăng nhập website để sử dụng Nightmare Delivery.');return}try{await loadConfig();await loadMine();await loadAvailable();await loadOwner();message('Đã kết nối Nightmare Delivery.')}catch(e){message(e.message)}})();
+(async()=>{if(!token){message('Bạn cần đăng nhập website để sử dụng Nightmare Delivery.');return}try{await loadConfig();await loadMine();await loadAvailable();await loadStore();await loadOwner();message('Đã kết nối Nightmare Delivery.')}catch(e){message(e.message)}})();
 </script>
 </body></html>
