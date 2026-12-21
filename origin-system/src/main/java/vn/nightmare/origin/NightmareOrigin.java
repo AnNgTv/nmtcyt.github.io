@@ -14,6 +14,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -140,6 +141,10 @@ public final class NightmareOrigin extends JavaPlugin implements Listener, TabEx
         meta.displayName(name);
         stack.setItemMeta(meta);
         return stack;
+    }
+
+    @EventHandler public void onInventoryDrag(InventoryDragEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof OriginHolder) event.setCancelled(true);
     }
 
     @EventHandler public void onInventoryClick(InventoryClickEvent event) {
