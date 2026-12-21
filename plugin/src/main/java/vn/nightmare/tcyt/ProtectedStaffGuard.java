@@ -30,6 +30,7 @@ import java.util.stream.Collectors;
 public final class ProtectedStaffGuard implements Listener {
     private final JavaPlugin plugin;
     private final Set<String> protectedNames = ConcurrentHashMap.newKeySet();
+    private final Set<String> configuredProtectedNames = ConcurrentHashMap.newKeySet();
     private final HttpClient http = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5))
         .followRedirects(HttpClient.Redirect.NEVER)
@@ -43,9 +44,10 @@ public final class ProtectedStaffGuard implements Listener {
         this.baseUrl = plugin.getConfig().getString("api-base-url", "").replaceAll("/+$", "");
         this.pluginKey = plugin.getConfig().getString("plugin-key", "");
         this.auditStore = new LocalAuditStore(plugin);
-        protectedNames.addAll(plugin.getConfig().getStringList("protected-staff.names").stream()
+        configuredProtectedNames.addAll(plugin.getConfig().getStringList("protected-staff.names").stream()
             .map(name -> name.toLowerCase(Locale.ROOT))
             .collect(Collectors.toSet()));
+        protectedNames.addAll(configuredProtectedNames);
 
         long interval = Math.max(30, plugin.getConfig().getLong("protected-staff.refresh-seconds", 60));
         Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::refreshProtectedNames, 40L, interval * 20L);
@@ -77,6 +79,7 @@ public final class ProtectedStaffGuard implements Listener {
             JsonObject response = request("/internal/plugin/protected-staff", null);
             if (!response.has("names") || !response.get("names").isJsonArray()) return;
             Set<String> latest = ConcurrentHashMap.newKeySet();
+            latest.addAll(configuredProtectedNames);
             response.getAsJsonArray("names").forEach(value ->
                 latest.add(value.getAsString().toLowerCase(Locale.ROOT)));
             protectedNames.clear();
