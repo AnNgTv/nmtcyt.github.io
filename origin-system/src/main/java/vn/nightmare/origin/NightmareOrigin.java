@@ -15,6 +15,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -25,6 +26,17 @@ import java.util.UUID;
 
 public final class NightmareOrigin extends JavaPlugin implements Listener, TabExecutor {
     private NamespacedKey actionKey;
+
+    private static final class OriginHolder implements InventoryHolder {
+        private Inventory inventory;
+        @Override public Inventory getInventory() { return inventory; }
+    }
+
+    private Inventory createMenu(String title) {
+        OriginHolder holder = new OriginHolder();
+        holder.inventory = Bukkit.createInventory(holder, 54, color(title));
+        return holder.inventory;
+    }
 
     @Override public void onEnable() {
         saveDefaultConfig();
@@ -73,7 +85,7 @@ public final class NightmareOrigin extends JavaPlugin implements Listener, TabEx
 
     private void openMain(Player player) {
         String title = getConfig().getString("appearance.title", "<dark_red>NIGHTMARE <light_purple>ORIGIN SYSTEM");
-        Inventory inv = Bukkit.createInventory(null, 54, color(title));
+        Inventory inv = createMenu(title);
         fill(inv);
         add(inv, 10, Material.END_PORTAL, "<#B266FF><bold>WORLD</bold>", "worlds", "Quản lý các giới và chiều không gian.");
         add(inv, 12, Material.NETHER_STAR, "<#FF5555><bold>SEVEN SINS</bold>", "sins", "Thất Đại Tội và bảy thực thể đại diện.");
@@ -91,7 +103,7 @@ public final class NightmareOrigin extends JavaPlugin implements Listener, TabEx
     }
 
     private void openPage(Player player, String page) {
-        Inventory inv = Bukkit.createInventory(null, 54, color("<#8B0000>NIGHTMARE <#B266FF>» " + page.toUpperCase()));
+        Inventory inv = createMenu("<#8B0000>NIGHTMARE <#B266FF>» " + page.toUpperCase());
         fill(inv);
         if (page.equals("worlds")) {
             String[] names = {"Thiên Giới", "Thần Giới", "Tiên Giới", "Ma Giới", "Yêu Giới", "Nhân Giới", "Minh Giới", "Long Giới", "Hư Vô Giới"};
@@ -131,19 +143,18 @@ public final class NightmareOrigin extends JavaPlugin implements Listener, TabEx
     }
 
     @EventHandler public void onInventoryClick(InventoryClickEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof OriginHolder)) return;
+        event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (!isOwner(player)) return;
-        if (event.getView().title().equals(color(getConfig().getString("appearance.title", "<dark_red>NIGHTMARE <light_purple>ORIGIN SYSTEM")))
-            || event.getView().title().toString().contains("NIGHTMARE")) {
-            event.setCancelled(true);
-            ItemStack clicked = event.getCurrentItem();
-            if (clicked == null || !clicked.hasItemMeta()) return;
-            String action = clicked.getItemMeta().getPersistentDataContainer().get(actionKey, PersistentDataType.STRING);
-            if (action == null) return;
-            if (action.equals("back")) openMain(player);
-            else if (List.of("worlds","sins").contains(action)) openPage(player, action);
-            else if (action.startsWith("view:")) player.sendMessage(color("<#D4AF37>Đã chọn: <#B266FF>" + action.substring(5) + " <#AAAAAA>· Dữ liệu chi tiết sẽ được bổ sung."));
-        }
+        if (!isOwner(player)) { player.closeInventory(); return; }
+        if (event.getClickedInventory() != event.getView().getTopInventory()) return;
+        ItemStack clicked = event.getCurrentItem();
+        if (clicked == null || !clicked.hasItemMeta()) return;
+        String action = clicked.getItemMeta().getPersistentDataContainer().get(actionKey, PersistentDataType.STRING);
+        if (action == null) return;
+        if (action.equals("back")) openMain(player);
+        else if (List.of("worlds","sins").contains(action)) openPage(player, action);
+        else if (action.startsWith("view:")) player.sendMessage(color("<#D4AF37>Đã chọn: <#B266FF>" + action.substring(5) + " <#AAAAAA>· Dữ liệu chi tiết sẽ được bổ sung."));
     }
 
     private Component color(String input) {
