@@ -1,5 +1,5 @@
 # NIGHTMARE TCYT Website and Backend Security Review
-Updated: 2026-12-06
+Updated: 2026-12-26
 
 ## Scope reviewed
 - Static website pages and Owner Dashboard.
@@ -7,7 +7,7 @@ Updated: 2026-12-06
 - GitHub Actions syntax checks and Render deployment state.
 
 ## Verified protections
-- Backend requires `JWT_SECRET` and `DB_PASS`; no hardcoded fallback secrets are used for these values.
+- Backend requires `JWT_SECRET`; database connectivity is configured through the MySQL settings handled by `db.js` (for example `MYSQL_URL` or the supported host/user/password fields). No hardcoded fallback secrets are used.
 - Owner-only admin APIs apply backend authentication and the server-side Owner allowlist. Hiding the dashboard in the browser is not treated as authorization.
 - SePay webhook validation checks a timestamped HMAC-SHA256 signature over the raw request body, rejects stale timestamps, validates the destination account and transfer direction, matches the payment code and exact amount, and records provider transaction IDs with a primary key to prevent replay.
 - Card recharge state, callback status, and idempotency are stored in MySQL. Callback signatures are checked, submitted card code/serial hashes are matched for newly submitted transactions, and a conditional database update claims a transaction before granting points.
@@ -15,6 +15,7 @@ Updated: 2026-12-06
 - Admin table output uses DOM text nodes rather than interpolating API values into HTML.
 
 ## Remaining risks and limitations
+- Login and registration endpoints now use process-local rate limits by IP and normalized username. Limits reset when the backend restarts and are not shared across multiple backend instances; use a shared store if the service is scaled horizontally.
 - The website still stores the bearer JWT in `localStorage`. Any future XSS vulnerability could expose an active token. A move to Secure, HttpOnly, SameSite cookies requires coordinated frontend and backend changes.
 - A database update and a Minecraft RCON command cannot participate in one atomic transaction. If the RCON command succeeds but the backend loses its connection before recording completion, the card recharge remains in `processing` to prevent a duplicate credit. That case requires Owner review and reconciliation.
 - Legacy JSON data can only be imported if the original files still exist when the new backend starts. Data already lost from an ephemeral filesystem cannot be reconstructed from the repository.
