@@ -1,10 +1,6 @@
 name: Build NightmareLink plugin
 
 on:
-  push:
-    paths:
-      - "plugin/**"
-      - ".github/workflows/build-nightmarelink.yml"
   pull_request:
     paths:
       - "plugin/**"
