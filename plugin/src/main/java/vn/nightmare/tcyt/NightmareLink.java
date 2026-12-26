@@ -258,7 +258,7 @@ public final class NightmareLink extends JavaPlugin implements Listener {
                 body.addProperty("balance", balance.doubleValue());
                 Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
                     try { post("/internal/sync/player", body); }
-                    catch (Exception e) { getLogger().warning("Player sync failed for " + player.getName() + ": " + e.getClass().getSimpleName()); }
+                    catch (Exception e) { getLogger().warning("Player sync failed for " + player.getName() + ": " + safeError(e)); }
                 });
             } catch (Exception e) {
                 getLogger().warning("Could not read game data for " + player.getName() + ": " + e.getClass().getSimpleName());
@@ -310,7 +310,7 @@ public final class NightmareLink extends JavaPlugin implements Listener {
             body.addProperty("balance", balance.doubleValue());
             Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
                 try { post("/internal/sync/player", body); send(player, "§aĐã đồng bộ hồ sơ lên website."); }
-                catch (Exception e) { send(player, "§cĐồng bộ thất bại. Hãy kiểm tra cấu hình plugin-key/backend."); }
+                catch (Exception e) { getLogger().warning("Manual player sync failed for " + player.getName() + ": " + safeError(e)); send(player, "§cĐồng bộ thất bại. Chi tiết đã được ghi vào Console."); }
             });
         } catch (Exception e) { player.sendMessage("§cKhông đọc được dữ liệu game. Kiểm tra plugin phụ thuộc."); }
     }
@@ -321,7 +321,7 @@ public final class NightmareLink extends JavaPlugin implements Listener {
             .header("X-Plugin-Key", pluginKey)
             .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8)).build();
         HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        if (res.statusCode() < 200 || res.statusCode() >= 300) throw new IOException("HTTP " + res.statusCode());
+        if (res.statusCode() < 200 || res.statusCode() >= 300) throw new IOException("HTTP " + res.statusCode() + ": " + responseDetail(res.body()));
         return JsonParser.parseString(res.body()).getAsJsonObject();
     }
 
@@ -329,7 +329,7 @@ public final class NightmareLink extends JavaPlugin implements Listener {
         HttpRequest req = HttpRequest.newBuilder(URI.create(baseUrl + path))
             .timeout(Duration.ofSeconds(12)).header("X-Plugin-Key", pluginKey).GET().build();
         HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        if (res.statusCode() < 200 || res.statusCode() >= 300) throw new IOException("HTTP " + res.statusCode());
+        if (res.statusCode() < 200 || res.statusCode() >= 300) throw new IOException("HTTP " + res.statusCode() + ": " + responseDetail(res.body()));
         return JsonParser.parseString(res.body()).getAsJsonObject();
     }
 
@@ -451,6 +451,17 @@ public final class NightmareLink extends JavaPlugin implements Listener {
                 getLogger().severe("Could not acknowledge website command " + id + ". It remains processing for manual review.");
             }
         });
+    }
+
+    private String safeError(Exception e) {
+        String message = e.getMessage();
+        if (message == null || message.isBlank()) message = e.getClass().getSimpleName();
+        return message.replaceAll("[\\r\\n]+", " ").substring(0, Math.min(message.length(), 500));
+    }
+
+    private String responseDetail(String body) {
+        if (body == null || body.isBlank()) return "empty response";
+        return body.replaceAll("[\\r\\n]+", " ").substring(0, Math.min(body.length(), 500));
     }
 
     private void send(Player player, String msg) {
