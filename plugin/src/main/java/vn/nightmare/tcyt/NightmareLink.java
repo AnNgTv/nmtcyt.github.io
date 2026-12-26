@@ -254,7 +254,7 @@ public final class NightmareLink extends JavaPlugin implements Listener {
                 body.addProperty("uuid", uuid.toString());
                 body.addProperty("username", player.getName());
                 body.addProperty("rank", rank);
-                body.addProperty("points", points.longValue());
+                body.addProperty("points", new java.math.BigDecimal(points.toString()).toBigIntegerExact().toString());
                 body.addProperty("balance", balance.doubleValue());
                 Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
                     try { post("/internal/sync/player", body); }
@@ -306,7 +306,7 @@ public final class NightmareLink extends JavaPlugin implements Listener {
             body.addProperty("uuid", uuid.toString());
             body.addProperty("username", player.getName());
             body.addProperty("rank", rank);
-            body.addProperty("points", points.longValue());
+            body.addProperty("points", new java.math.BigDecimal(points.toString()).toBigIntegerExact().toString());
             body.addProperty("balance", balance.doubleValue());
             Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
                 try { post("/internal/sync/player", body); send(player, "§aĐã đồng bộ hồ sơ lên website."); }
